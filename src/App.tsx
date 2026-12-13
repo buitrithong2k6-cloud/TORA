@@ -35,57 +35,9 @@ export function App() {
 
       {activeTab === 'library' ? (
         <section className="space-y-5" aria-label="Thư viện môn học">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-[26px] sm:text-[32px] leading-[34px] sm:leading-[40px] font-bold tracking-[-0.02em] text-[var(--tora-text-primary)]">
-                Thư viện môn học
-              </h1>
-              <p className="text-[14px] leading-[22px] text-[var(--tora-text-secondary)] mt-0.5">
-                Khung giao diện nền tảng đã đồng bộ bảng màu Warm Paper &amp; Espresso Charcoal.
-              </p>
-            </div>
-            <Badge tone="amber" mono>
-              {isDark ? 'Espresso Charcoal' : 'Warm Paper'}
-            </Badge>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Card className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold text-[var(--tora-text-secondary)]">
-                  Trạng thái Đúng
-                </span>
-                <Icon name="check-circle" size={18} className="text-[var(--tora-status-correct-fg)]" />
-              </div>
-              <Badge tone="correct" mono>
-                {isDark ? '#63D99F • Đạt ≥ 80%' : '#16794B • Đạt ≥ 80%'}
-              </Badge>
-            </Card>
-
-            <Card className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold text-[var(--tora-text-secondary)]">
-                  Trạng thái Sai
-                </span>
-                <Icon name="x-circle" size={18} className="text-[var(--tora-status-wrong-fg)]" />
-              </div>
-              <Badge tone="wrong" mono>
-                {isDark ? '#F48C94 • Cần ôn tập' : '#C83E4D • Cần ôn tập'}
-              </Badge>
-            </Card>
-
-            <Card className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold text-[var(--tora-text-secondary)]">
-                  Điểm nhấn Chính
-                </span>
-                <Icon name="sparkle" size={18} className="text-[var(--tora-accent-fg)]" />
-              </div>
-              <Badge tone="amber" mono>
-                #D97706 • Warm Amber
-              </Badge>
-            </Card>
-          </div>
+          <h1 className="text-[26px] sm:text-[32px] leading-[34px] sm:leading-[40px] font-bold tracking-[-0.02em] text-[var(--tora-text-primary)]">
+            Thư viện môn học
+          </h1>
 
           <EmptyState
             icon="upload"
@@ -175,10 +127,10 @@ export function App() {
               >
                 <div className="space-y-0.5">
                   <div className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
-                    Warm Paper (Sáng)
+                    Giấy ấm (Sáng)
                   </div>
-                  <div className="tora-mono text-[12px] text-[var(--tora-text-secondary)]">
-                    #FAF8F5 • Giấy ấm
+                  <div className="text-[12px] text-[var(--tora-text-secondary)]">
+                    Dịu mắt ban ngày
                   </div>
                 </div>
                 <Icon
@@ -202,8 +154,8 @@ export function App() {
                   <div className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
                     Espresso Charcoal (Tối)
                   </div>
-                  <div className="tora-mono text-[12px] text-[var(--tora-text-secondary)]">
-                    #141311 • Dịu mắt đêm
+                  <div className="text-[12px] text-[var(--tora-text-secondary)]">
+                    Dịu mắt ban đêm
                   </div>
                 </div>
                 <Icon
@@ -220,12 +172,6 @@ export function App() {
       <BottomSheet
         open={importSheetOpen}
         title="Nạp bộ câu hỏi JSON"
-        subtitle="Luồng nạp đề từ NotebookLM + Gemini sẽ được kích hoạt ở Bước 2 (tầng dữ liệu IndexedDB & Parser)."
-        badge={
-          <Badge tone="amber" mono>
-            Schema v1
-          </Badge>
-        }
         onClose={() => setImportSheetOpen(false)}
         footer={
           <Button
@@ -234,18 +180,13 @@ export function App() {
             fullWidth
             onClick={() => setImportSheetOpen(false)}
           >
-            Đã hiểu
+            Đóng
           </Button>
         }
       >
-        <Card tone="muted" className="space-y-2">
-          <p className="text-[14px] leading-[22px] text-[var(--tora-text-primary)] font-medium">
-            Khung điều hướng &amp; hệ token Stitch đã sẵn sàng
-          </p>
-          <p className="text-[13px] leading-[20px] text-[var(--tora-text-secondary)]">
-            BottomSheet đang chạy tại lớp <code className="tora-mono">z-[700]</code> với vùng chạm tối thiểu <code className="tora-mono">44×44px</code> và bo góc <code className="tora-mono">24px</code>.
-          </p>
-        </Card>
+        <p className="text-[14px] leading-[22px] text-[var(--tora-text-secondary)]">
+          Chức năng chọn tệp JSON và dán nội dung đề thi đang được hoàn thiện.
+        </p>
       </BottomSheet>
     </AppShell>
   )
