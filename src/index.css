@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --tora-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --tora-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Light Mode Palette */
+  --tora-bg-canvas: #F2F5F0;
+  --tora-bg-gradient: linear-gradient(180deg, #E8F0E5 0%, #F4F6F3 320px, #F2F5F0 100%);
+  --tora-bg-surface: #FFFFFF;
+  --tora-bg-surface-muted: #EDF2EB;
+  --tora-bg-surface-hover: #F7FAF5;
+  --tora-border-subtle: rgba(20, 26, 22, 0.08);
+  --tora-border-strong: rgba(20, 26, 22, 0.16);
+  --tora-text-primary: #141A16;
+  --tora-text-secondary: #526056;
+  --tora-text-muted: #748278;
+
+  /* Primary & Secondary Accents */
+  --tora-accent-primary: #9FE870;
+  --tora-accent-primary-hover: #8FE05C;
+  --tora-accent-primary-active: #7FD24B;
+  --tora-text-on-accent: #112211;
+  --tora-accent-warm: #E6B83A;
+  --tora-text-on-warm: #141A16;
+  --tora-focus-ring: rgba(20, 26, 22, 0.35);
+  --tora-shadow-card: 0 1px 2px rgba(20, 26, 22, 0.04), 0 8px 24px rgba(20, 26, 22, 0.03);
+
+  /* Semantic Status (Light) */
+  --tora-status-correct-fg: #16794B;
+  --tora-status-correct-bg: rgba(22, 121, 75, 0.10);
+  --tora-status-correct-border: rgba(22, 121, 75, 0.30);
+  --tora-status-wrong-fg: #C83E4D;
+  --tora-status-wrong-bg: rgba(200, 62, 77, 0.10);
+  --tora-status-wrong-border: rgba(200, 62, 77, 0.30);
+  --tora-status-flag-fg: #A66D12;
+  --tora-status-flag-bg: rgba(230, 184, 58, 0.16);
+  --tora-status-flag-border: rgba(166, 109, 18, 0.30);
+
+  /* Shape & Motion */
+  --tora-radius-card: 20px;
+  --tora-radius-bento: 24px;
+  --tora-radius-control: 14px;
+  --tora-radius-pill: 9999px;
+  --tora-duration-tap: 150ms;
+  --tora-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Dark Mode Palette (Espresso Charcoal) */
+  --tora-bg-canvas: #141311;
+  --tora-bg-gradient: linear-gradient(180deg, #1B1916 0%, #141311 320px, #141311 100%);
+  --tora-bg-surface: #1E1C19;
+  --tora-bg-surface-muted: #26231F;
+  --tora-bg-surface-hover: #2B2823;
+  --tora-border-subtle: rgba(255, 255, 255, 0.07);
+  --tora-border-strong: rgba(255, 255, 255, 0.14);
+  --tora-text-primary: #F4F2EC;
+  --tora-text-secondary: #A39E93;
+  --tora-text-muted: #7A756C;
+
+  /* Primary & Secondary Accents */
+  --tora-accent-primary: #9FE870;
+  --tora-accent-primary-hover: #ADEF82;
+  --tora-accent-primary-active: #8BD95A;
+  --tora-text-on-accent: #112211;
+  --tora-accent-warm: #F2D675;
+  --tora-text-on-warm: #141311;
+  --tora-focus-ring: rgba(159, 232, 112, 0.55);
+  --tora-shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
+
+  /* Semantic Status (Dark) */
+  --tora-status-correct-fg: #63D99F;
+  --tora-status-correct-bg: rgba(99, 217, 159, 0.12);
+  --tora-status-correct-border: rgba(99, 217, 159, 0.30);
+  --tora-status-wrong-fg: #F48C94;
+  --tora-status-wrong-bg: rgba(244, 140, 148, 0.12);
+  --tora-status-wrong-border: rgba(244, 140, 148, 0.30);
+  --tora-status-flag-fg: #F2D675;
+  --tora-status-flag-bg: rgba(242, 214, 117, 0.14);
+  --tora-status-flag-border: rgba(242, 214, 117, 0.32);
+}
+
+html {
+  font-family: var(--tora-font-sans);
+  background-color: var(--tora-bg-canvas);
+  color: var(--tora-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background-color: var(--tora-bg-canvas);
+  background-image: var(--tora-bg-gradient);
+  background-repeat: no-repeat;
+  color: var(--tora-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
