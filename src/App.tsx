@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AppShell, type AppTab } from './components/layout/index.ts'
 import { HomeLibraryView } from './components/library/HomeLibraryView.tsx'
 import { ImportLessonModal } from './components/library/ImportLessonModal.tsx'
+import { PreStartSheet } from './components/quiz/PreStartSheet.tsx'
+import { QuizReadingView } from './components/quiz/QuizReadingView.tsx'
 import { SettingsView } from './components/settings/SettingsView.tsx'
-import { Badge, Button, EmptyState, ErrorBanner, Icon } from './components/ui/index.ts'
+import { Badge, Button, Card, EmptyState, ErrorBanner, Icon } from './components/ui/index.ts'
 import { useToraStore } from './hooks/useToraStore.ts'
-import type { Lesson } from './types/index.ts'
+import { getSavedQuestionIdSet } from './lib/quizStats.ts'
+import type { Attempt, Lesson } from './types/index.ts'
 
 export function App() {
   const store = useToraStore()
@@ -13,11 +16,81 @@ export function App() {
   const [importModalOpen, setImportModalOpen] = useState<boolean>(false)
   const [importDefaultFolderId, setImportDefaultFolderId] = useState<string | null>(null)
   const [dismissStorageBanner, setDismissStorageBanner] = useState<boolean>(false)
-  const [selectedPreStartLesson, setSelectedPreStartLesson] = useState<Lesson | null>(null)
+  const [preStartLesson, setPreStartLesson] = useState<Lesson | null>(null)
+  const [activeAttemptId, setActiveAttemptId] = useState<string | null>(null)
+  const [summaryAttemptId, setSummaryAttemptId] = useState<string | null>(null)
 
   const openImport = (folderId: string | null = null) => {
     setImportDefaultFolderId(folderId)
     setImportModalOpen(true)
+  }
+
+  const activeAttempt: Attempt | undefined = useMemo(
+    () => store.snapshot.attempts.find((a) => a.id === activeAttemptId),
+    [store.snapshot.attempts, activeAttemptId],
+  )
+
+  const activeLesson: Lesson | undefined = useMemo(
+    () =>
+      activeAttempt
+        ? store.snapshot.lessons.find((l) => l.id === activeAttempt.lessonId)
+        : undefined,
+    [activeAttempt, store.snapshot.lessons],
+  )
+
+  const summaryAttempt: Attempt | undefined = useMemo(
+    () => store.snapshot.attempts.find((a) => a.id === summaryAttemptId),
+    [store.snapshot.attempts, summaryAttemptId],
+  )
+
+  const savedIdsForActiveLesson = useMemo(
+    () =>
+      activeLesson
+        ? getSavedQuestionIdSet(store.snapshot.savedQuestions, activeLesson.id)
+        : new Set<string>(),
+    [activeLesson, store.snapshot.savedQuestions],
+  )
+
+  const startOrResumeAttempt = (attempt: Attempt) => {
+    store.upsertAttempt(attempt)
+    setSummaryAttemptId(null)
+    setActiveAttemptId(attempt.id)
+  }
+
+  if (activeAttempt && activeLesson) {
+    return (
+      <QuizReadingView
+        key={activeAttempt.id}
+        lesson={activeLesson}
+        attempt={activeAttempt}
+        savedQuestionIds={savedIdsForActiveLesson}
+        passThreshold={store.settings.passThreshold}
+        noteCountForQuestion={(qId) =>
+          store.snapshot.notes.filter(
+            (n) => n.lessonId === activeLesson.id && n.questionId === qId,
+          ).length
+        }
+        onExitToLibrary={() => {
+          setActiveAttemptId(null)
+        }}
+        onUpdateAttempt={store.upsertAttempt}
+        onCompleteAttempt={(completed) => {
+          store.upsertAttempt(completed)
+          setActiveAttemptId(null)
+          setSummaryAttemptId(completed.id)
+        }}
+        onStartFreshAttempt={(fresh) => {
+          store.upsertAttempt(fresh)
+          setActiveAttemptId(fresh.id)
+        }}
+        onToggleSaved={(qId) => {
+          store.toggleSavedQuestion(activeLesson.id, qId)
+        }}
+        onAskAi={() => {
+          // Kết nối AiDrawer ở bước tiếp theo
+        }}
+      />
+    )
   }
 
   return (
@@ -36,12 +109,29 @@ export function App() {
         />
       ) : null}
 
-      {selectedPreStartLesson ? (
-        <ErrorBanner
-          title={`Đã chọn bài: ${selectedPreStartLesson.title}`}
-          message="Màn hình Pre-Start và làm bài sẽ được kết nối ngay ở bước tiếp theo."
-          onDismiss={() => setSelectedPreStartLesson(null)}
-        />
+      {summaryAttempt ? (
+        <Card radius="bento" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[18px] font-semibold text-[var(--tora-text-primary)]">
+              Đã hoàn thành bài làm ({Object.keys(summaryAttempt.answers).length}/
+              {summaryAttempt.questionIds.length} câu)
+            </h2>
+            <Button variant="secondary" onClick={() => setSummaryAttemptId(null)}>
+              Đóng
+            </Button>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setActiveAttemptId(summaryAttempt.id)
+                setSummaryAttemptId(null)
+              }}
+            >
+              Xem lại đáp án chi tiết
+            </Button>
+          </div>
+        </Card>
       ) : null}
 
       {activeTab === 'library' ? (
@@ -61,7 +151,7 @@ export function App() {
           onDeleteFolder={store.deleteFolderSafe}
           onUpdateLesson={store.updateLesson}
           onDeleteLesson={store.deleteLessonCascade}
-          onOpenPreStart={setSelectedPreStartLesson}
+          onOpenPreStart={setPreStartLesson}
         />
       ) : null}
 
@@ -110,6 +200,16 @@ export function App() {
         defaultFolderId={importDefaultFolderId}
         onClose={() => setImportModalOpen(false)}
         onImport={store.importLesson}
+      />
+
+      <PreStartSheet
+        key={preStartLesson?.id ?? 'none'}
+        lesson={preStartLesson}
+        attempts={store.snapshot.attempts}
+        savedQuestions={store.snapshot.savedQuestions}
+        onClose={() => setPreStartLesson(null)}
+        onResumeAttempt={startOrResumeAttempt}
+        onStartNewAttempt={startOrResumeAttempt}
       />
     </AppShell>
   )
