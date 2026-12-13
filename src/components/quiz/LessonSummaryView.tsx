@@ -13,7 +13,7 @@ import type {
   SavedQuestion,
   UserSettings,
 } from '../../types/index.ts'
-import { Badge, Button, Card, ErrorBanner, Icon } from '../ui/index.ts'
+import { Badge, Button, Card, ErrorBanner, Icon, RichAiText } from '../ui/index.ts'
 
 export interface LessonSummaryViewProps {
   lesson: Lesson
@@ -440,8 +440,8 @@ export function LessonSummaryView({
 
           {!aiLoading && aiText ? (
             <div className="space-y-2">
-              <div className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] p-4 text-[14px] sm:text-[15px] leading-[1.6] text-[var(--tora-text-primary)] whitespace-pre-wrap">
-                {aiText}
+              <div className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] p-4">
+                <RichAiText text={aiText} />
               </div>
               {aiMeta ? (
                 <div className="flex items-center justify-between text-[12px] text-[var(--tora-text-muted)]">

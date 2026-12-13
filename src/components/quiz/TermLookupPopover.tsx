@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { normalizeAiText } from '../../lib/aiFormat.ts'
 import {
   callGeminiWithFallback,
   FAST_LOOKUP_TIMEOUT_MS,
 } from '../../lib/geminiClient.ts'
-import { Button, ErrorBanner, Icon } from '../ui/index.ts'
+import { Button, ErrorBanner, Icon, RichAiText } from '../ui/index.ts'
 
 export interface TermLookupPopoverProps {
   apiKey: string
@@ -119,7 +120,7 @@ export function TermLookupPopover({
     setError(null)
     setAdded(false)
 
-    const prompt = `Giải thích ngắn gọn (3–4 câu dễ hiểu) thuật ngữ Y khoa/học thuật sau bằng tiếng Việt${
+    const prompt = `Giải thích ngắn gọn (3–4 câu dễ hiểu) thuật ngữ Y khoa/học thuật sau bằng tiếng Việt (dùng trực tiếp ký hiệu Unicode →, ≥, ≤, ≠, ±, ×, không bọc LaTeX $...$)${
       contextPrompt ? ` trong ngữ cảnh câu hỏi: "${contextPrompt}"` : ''
     }.\n\nThuật ngữ cần tra: "${anchor.term}"`
 
@@ -207,9 +208,7 @@ export function TermLookupPopover({
 
       {!loading && explanation ? (
         <div className="space-y-3">
-          <p className="text-[14px] leading-[1.55] text-[var(--tora-text-primary)] whitespace-pre-wrap">
-            {explanation}
-          </p>
+          <RichAiText text={explanation} className="text-[14px] leading-[1.55]" />
           {meta ? (
             <p className="text-[11px] tora-mono text-[var(--tora-text-muted)]">
               {meta}
@@ -226,7 +225,9 @@ export function TermLookupPopover({
               onClick={() => {
                 onAddToNote(
                   activeQuestionId,
-                  `[${anchor.term}]: ${explanation}`,
+                  `[${anchor.term}]: ${normalizeAiText(explanation, {
+                    flattenSuperSubScripts: true,
+                  })}`,
                 )
                 setAdded(true)
               }}

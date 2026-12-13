@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { normalizeAiText } from '../../lib/aiFormat.ts'
 import { callGeminiWithFallback } from '../../lib/geminiClient.ts'
 import type { LessonSection, Question } from '../../types/index.ts'
-import { Badge, Button, ErrorBanner, Icon } from '../ui/index.ts'
+import { Badge, Button, ErrorBanner, Icon, RichAiText } from '../ui/index.ts'
 
 export interface AiDrawerProps {
   open: boolean
@@ -71,7 +72,7 @@ ${optionsText}
 
 Câu hỏi của người học: ${userMessage}
 
-Hãy giải đáp bằng tiếng Việt súc tích, chính xác theo chuẩn Y khoa/học thuật.`
+Hãy giải đáp bằng tiếng Việt súc tích, chính xác theo chuẩn Y khoa/học thuật (dùng trực tiếp ký hiệu Unicode →, ≥, ≤, ≠, ±, ×, không bọc mã LaTeX $...$).`
   }
 
   const submitQuestion = async (userMessage: string) => {
@@ -181,9 +182,7 @@ Hãy giải đáp bằng tiếng Việt súc tích, chính xác theo chuẩn Y k
                 {item.userPrompt}
               </div>
               <div className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] p-4 space-y-3">
-                <p className="text-[14px] leading-[1.6] text-[var(--tora-text-primary)] whitespace-pre-wrap select-text">
-                  {item.answerText}
-                </p>
+                <RichAiText text={item.answerText} />
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--tora-border-subtle)]">
                   <span className="text-[11px] tora-mono text-[var(--tora-text-muted)]">
                     {item.model} · {item.latencyMs}ms
@@ -193,7 +192,12 @@ Hãy giải đáp bằng tiếng Việt súc tích, chính xác theo chuẩn Y k
                     size="md"
                     leftIcon={<Icon name="notes" size={15} />}
                     onClick={() => {
-                      onSaveAnswerToNote(question.id, item.answerText)
+                      onSaveAnswerToNote(
+                        question.id,
+                        normalizeAiText(item.answerText, {
+                          flattenSuperSubScripts: true,
+                        }),
+                      )
                       setSavedNotice(true)
                       setTimeout(() => setSavedNotice(false), 2000)
                     }}

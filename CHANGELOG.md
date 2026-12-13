@@ -4,6 +4,9 @@ Mọi cột mốc phát triển và lịch sử task cũ của dự án TORA đ�
 
 ## [Unreleased]
 
+### Fixed
+- Sửa lỗi hiển thị Markdown thô (bảng `|...|`, `**in đậm**`, `*in nghiêng*`, trích dẫn `>`, danh sách) và mã LaTeX/HTML entity (`$\rightarrow$`, `\ge`, `\le`, `&gt;`, `&lt;`, `Ca^{2+}`, `H_2O`...) trong phản hồi AI tại `AiDrawer`, `TermLookupPopover` và `LessonSummaryView` bằng [`normalizeAiText`](./src/lib/aiFormat.ts) và [`RichAiText`](./src/components/ui/RichAiText.tsx).
+
 ### Changed
 - Nâng cấp lõi gọi AI [geminiClient.ts](./src/lib/geminiClient.ts) theo chuẩn Client-side BYOK từ `NEWone`: gọi REST API qua `?key=...` (tránh CORS preflight header), tách khóa lưu riêng `tora_gemini_api_key` kèm lọc ký tự ẩn `/[^\x21-\x7E]/g`, áp dụng chuỗi `TIER_MODEL_KEYWORDS` (`fast`/`advanced`/`deep`), tổng deadline (`10s/16s/25s`), nghỉ `500ms` khi failover, bổ sung `GeminiClientError`, `cleanGeminiJsonText`, `callGeminiJson<T>` và hiển thị `model · latencyMs` trên các màn hình AI.
 

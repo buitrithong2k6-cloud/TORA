@@ -85,7 +85,7 @@ ${sectionLines}
 Các câu làm sai:
 ${wrongLines}
 
-Hãy trả lời theo đúng 3 mục:
+Hãy trả lời theo đúng 3 mục (dùng trực tiếp ký hiệu Unicode →, ≥, ≤, ≠, ±, ×, không bọc LaTeX $...$):
 1. **Phần đã nắm vững:** Điểm mạnh rõ ràng qua kết quả trên.
 2. **Lỗ hổng kiến thức:** Những khái niệm/cơ chế đang bị nhầm qua các câu sai.
 3. **Kế hoạch ôn tập chi tiết:** Nêu rõ cần đọc lại phần nào và trọng tâm ghi nhớ.`
