@@ -42,9 +42,12 @@
    - Bố cục Bento Grid hiển thị danh sách **Môn học** (thư mục cấp 1).
    - Bấm vào Môn học hiển thị Thư mục con (nếu có) và danh sách Bài học thuộc môn đó.
    - Môn học / thư mục chưa có bài hiển thị **Empty State** rõ ràng kèm CTA *"Nạp file JSON"* và *"Copy Prompt mẫu cho Gemini"*.
+   - Empty State có thêm nút **"Dùng thử bài mẫu Y khoa"** (tạo môn *Nội khoa* + bài mẫu *Tim mạch*).
+   - **Quản lý bài tập:** menu mỗi bài có **Sửa** (đổi tên, mô tả, chuyển thư mục, sửa nội dung câu hỏi; giữ nguyên `question.id` để bảo toàn ghi chú/câu đã lưu) và **Xóa** (hộp xác nhận, xóa kèm lượt làm/câu đã lưu/ghi chú của bài đó).
    - Thao tác thư mục: Tạo mới, Đổi tên, Xóa (có hộp thoại xác nhận). **Xóa thư mục luôn bảo toàn 100% bài học bên trong** (bài trong thư mục con chuyển lên Môn học cha; bài trong Môn học cha chuyển sang mục *Chưa phân loại*).
 
 2. **Nạp đề JSON & Prompt mẫu cho Gemini (`Import JSON`):**
+   - Màn Nạp JSON cho chọn môn/thư mục có sẵn **hoặc gõ tên môn mới ngay tại chỗ** (để trống = *Chưa phân loại*).
    - Hỗ trợ chọn file `.json` hoặc dán trực tiếp chuỗi JSON, chọn Môn học / Thư mục con đích.
    - Nút **"Copy Prompt mẫu cho Gemini"** tích hợp sẵn để tạo JSON đúng chuẩn `schemaVersion: 1` từ tài liệu NotebookLM + danh sách câu hỏi.
    - **Quy tắc trùng lặp:** Mỗi lần nạp luôn sinh `id` mới thành **một bài học độc lập** (không ghi đè bài cũ).
@@ -77,6 +80,7 @@
    - **Lưu nháp tự động:** Ghi nhận trạng thái ngay sau mỗi câu đã chọn.
 
 5. **Bôi đen tra thuật ngữ Y khoa (`TermLookupPopover`):**
+   - Trên iPad/Safari: khi bôi đen hiện nút nổi **"Tra thuật ngữ"**; chỉ gọi AI khi bấm nút, sau đó có "Thêm vào Ghi chú câu này".
    - Khi người dùng bôi đen từ/cụm từ trong câu hỏi, giải thích hoặc bên trong `AiDrawer`, hiển thị `TermLookupPopover` ở `z-[900]`.
    - Gọi AI tier `fast` (`10s` timeout) giải thích ngắn gọn, dễ hiểu theo ngữ cảnh Y khoa bằng tiếng Việt.
    - Có nút **"Thêm vào Ghi chú câu này"** để lưu ngay phần giải thích vào `QuestionNote` của câu đang học.
@@ -95,6 +99,7 @@
    - Xem danh sách ghi chú đã lưu theo từng bài học (lọc theo Môn học / Bài học, tìm kiếm bất biến).
    - Cho phép **Chỉnh sửa** và **Xóa** (có xác nhận) trực tiếp trên từng ghi chú.
    - Xuất ghi chú của 1 bài học (hoặc danh sách đang lọc) thành:
+   - Mỗi mục xuất gồm: tên bài, câu hỏi, đáp án đúng, giải thích ngắn và ghi chú cá nhân.
      - **File Word (`.doc`)** định dạng chuẩn UTF-8 hỗ trợ đầy đủ tiếng Việt, mở trực tiếp trên Microsoft Word và Google Docs (không phụ thuộc thư viện nặng).
      - **File Markdown (`.md`)**.
 
