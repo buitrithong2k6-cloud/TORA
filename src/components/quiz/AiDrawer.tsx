@@ -84,7 +84,7 @@ Hãy giải đáp bằng tiếng Việt súc tích, chính xác theo chuẩn Y k
     setInputPrompt('')
 
     const result = await callGeminiWithFallback({
-      tier: 'advanced',
+      tier: 'fast',
       apiKey,
       prompt: buildFullPrompt(trimmed),
     })

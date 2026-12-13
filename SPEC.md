@@ -257,13 +257,13 @@ export interface UserSettings {
 
 - **100% lời gọi AI** trong ứng dụng phải đi qua `callGeminiWithFallback` (hoặc `callGeminiJson`) và đọc/lưu key duy nhất qua `getStoredGeminiApiKey` / `saveStoredGeminiApiKey` / `clearStoredGeminiApiKey` (`localStorage` khóa `tora_gemini_api_key`, tự lọc ký tự ẩn `/[^\x21-\x7E]/g`, bọc `try/catch`). Cấm gọi API Gemini rời rạc ở component/hook.
 - **Bảo mật BYOK & CORS Safari/iPadOS:** Không hardcode hoặc commit bất kỳ API Key nào trong mã nguồn; gọi trực tiếp Gemini REST API với `?key=...` (không gửi custom header `x-goog-api-key`).
-- **Phân tầng model (`TIER_MODEL_KEYWORDS`) & Tổng deadline chuẩn:**
-  - `fast` (`10_000ms` — tra thuật ngữ Y khoa): `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite` → `gemini-2.5-flash-lite` → `gemini-3-flash` → `gemini-2.5-flash`.
-  - `advanced` (`16_000ms` — Hỏi AI theo ngữ cảnh câu hỏi): `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3-flash` → `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite`.
-  - `deep` (`25_000ms` — AI chấm & nhận xét tổng kết cuối bài; tác vụ JSON nặng tối đa `28_000ms`): `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite`.
+- **Phân tầng model (`TIER_MODEL_KEYWORDS`) & Tổng deadline chuẩn (kèm dò `ListModels` thực tế):**
+  - `fast` (`15_000ms` — **Hỏi AI (`AiDrawer`)** & **Tra thuật ngữ Y khoa** với `FAST_LOOKUP_TIMEOUT_MS = 10_000ms`): `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite` → `gemini-2.5-flash-lite` → `gemini-3-flash` → `gemini-2.5-flash`.
+  - `advanced` (`30_000ms` — tác vụ phân tích/suy luận nâng cao): `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3-flash` → `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite`.
+  - `deep` (`35_000ms` — AI chấm & nhận xét tổng kết cuối bài): `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite`.
 - **Chính sách xử lý lỗi, Backoff & Kết quả:**
   - `401 / 403`: Dừng ngay (`fast-fail`, mã `AUTH_ERROR`), không thử model kế tiếp, hiển thị hướng dẫn kiểm tra lại Gemini API Key.
-  - `429` / `5xx` / `timeout` / phản hồi rỗng: Nghỉ `500ms` (`FAILOVER_BACKOFF_MS`) nếu còn đủ quỹ thời gian (`MIN_ATTEMPT_BUDGET_MS = 1_500ms`) rồi tự động nhảy sang model kế tiếp; nếu cạn danh sách, trả lỗi thân thiện kèm mã lỗi (`RATE_LIMIT` / `TIMEOUT` / `NETWORK_ERROR`), nút **Thử lại** và phương án **Copy Prompt**.
+  - `404` bỏ qua tức thì; `Timeout` ở model nặng nhảy thẳng sang `flash-lite` gần nhất; `429` / `5xx` / phản hồi rỗng nghỉ `500ms` (`FAILOVER_BACKOFF_MS`) nếu còn `≥ 1_500ms` rồi fallback tiếp; nếu cạn danh sách, trả lỗi thân thiện kèm nút **Thử lại** và phương án **Copy Prompt**.
   - Cung cấp sẵn `GeminiClientError`, `cleanGeminiJsonText` (bóc markdown fence ```` ```json ````) và `callGeminiJson<T>`; `callGeminiWithFallback` trả về kiểu an toàn kèm `model` và độ trễ `latencyMs` để hiển thị trên UI.
 - **Lọc model tự động:** Loại trừ các model không phải text (`-image`, `-tts`, `-live`, `-audio`, `-transcribe`, `embedding`, `imagen`, `veo`, `lyria`, `robotics`, `computer-use`, `aqa`), dòng cũ (`gemini-1.0`, `gemini-1.5`, `gemini-2.0`, `gemini-pro`), và model bị khóa (`neon`, `carbon`, `argon`).
 
