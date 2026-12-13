@@ -6,7 +6,6 @@ export const SETTINGS_STORAGE_KEY = 'tora:settings:v1'
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   schemaVersion: 1,
   theme: 'light',
-  geminiApiKey: '',
   passThreshold: 80,
   weakSectionThreshold: 70,
 }
@@ -26,7 +25,6 @@ export function normalizeUserSettings(raw: unknown): UserSettings {
   return {
     schemaVersion: 1,
     theme: isThemeMode(obj.theme) ? obj.theme : DEFAULT_USER_SETTINGS.theme,
-    geminiApiKey: typeof obj.geminiApiKey === 'string' ? obj.geminiApiKey.trim() : '',
     passThreshold: clampThreshold(obj.passThreshold, DEFAULT_USER_SETTINGS.passThreshold),
     weakSectionThreshold: clampThreshold(
       obj.weakSectionThreshold,

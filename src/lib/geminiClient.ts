@@ -1,14 +1,37 @@
-import { readUserSettings } from './settings.ts'
-
 export type AiTier = 'fast' | 'advanced' | 'deep'
+
+export const TORA_GEMINI_KEY_STORAGE = 'tora_gemini_api_key'
 
 export const FAST_LOOKUP_TIMEOUT_MS = 10_000
 export const HEAVY_JSON_TIMEOUT_MS = 28_000
 
 export const TIER_TIMEOUT_MS: Record<AiTier, number> = {
-  fast: 12_000,
+  fast: 10_000,
   advanced: 16_000,
-  deep: 18_000,
+  deep: 25_000,
+}
+
+export const TIER_MODEL_KEYWORDS: Record<AiTier, readonly string[]> = {
+  fast: [
+    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-3-flash',
+    'gemini-2.5-flash',
+  ],
+  advanced: [
+    'gemini-3.8-flash',
+    'gemini-3.6-flash',
+    'gemini-3-flash',
+    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash-lite',
+  ],
+  deep: [
+    'gemini-4-hydrogen',
+    'gemini-3.8-flash',
+    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash-lite',
+  ],
 }
 
 const EXCLUDED_SUBSTRINGS = [
@@ -32,10 +55,94 @@ const EXCLUDED_SUBSTRINGS = [
   'argon',
 ] as const
 
-const DEFAULT_TIER_CANDIDATES: Record<AiTier, readonly string[]> = {
-  fast: ['gemini-2.5-flash-lite', 'gemini-2.5-flash'],
-  advanced: ['gemini-2.5-flash', 'gemini-2.5-pro'],
-  deep: ['gemini-2.5-pro', 'gemini-2.5-flash'],
+const FAILOVER_BACKOFF_MS = 500
+const MIN_ATTEMPT_BUDGET_MS = 1_500
+const GEMINI_API_BASE =
+  'https://generativelanguage.googleapis.com/v1beta/models'
+
+export interface KeyStorageLike {
+  getItem: (key: string) => string | null
+  setItem: (key: string, value: string) => void
+  removeItem: (key: string) => void
+}
+
+export type GeminiClientErrorCode =
+  | 'MISSING_KEY'
+  | 'AUTH_ERROR'
+  | 'RATE_LIMIT'
+  | 'TIMEOUT'
+  | 'JSON_PARSE_ERROR'
+  | 'NETWORK_ERROR'
+
+export class GeminiClientError extends Error {
+  readonly code: GeminiClientErrorCode
+  readonly status?: number
+
+  constructor(code: GeminiClientErrorCode, message: string, status?: number) {
+    super(message)
+    this.name = 'GeminiClientError'
+    this.code = code
+    this.status = status
+  }
+}
+
+export function sanitizeApiKey(raw: string): string {
+  return raw.trim().replace(/[^\x21-\x7E]/g, '')
+}
+
+export function getStoredGeminiApiKey(storage?: KeyStorageLike): string {
+  try {
+    const target =
+      storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined)
+    if (!target) return ''
+    const raw = target.getItem(TORA_GEMINI_KEY_STORAGE)
+    return typeof raw === 'string' ? sanitizeApiKey(raw) : ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveStoredGeminiApiKey(
+  apiKey: string,
+  storage?: KeyStorageLike,
+): boolean {
+  try {
+    const target =
+      storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined)
+    if (!target) return false
+    const cleaned = typeof apiKey === 'string' ? sanitizeApiKey(apiKey) : ''
+    if (!cleaned) {
+      target.removeItem(TORA_GEMINI_KEY_STORAGE)
+    } else {
+      target.setItem(TORA_GEMINI_KEY_STORAGE, cleaned)
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function clearStoredGeminiApiKey(storage?: KeyStorageLike): boolean {
+  try {
+    const target =
+      storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined)
+    if (!target) return false
+    target.removeItem(TORA_GEMINI_KEY_STORAGE)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function resolveGeminiApiKey(
+  explicitKey?: string,
+  storage?: KeyStorageLike,
+): string | null {
+  const candidate =
+    typeof explicitKey === 'string'
+      ? sanitizeApiKey(explicitKey)
+      : getStoredGeminiApiKey(storage)
+  return candidate.length > 0 ? candidate : null
 }
 
 export function normalizeModelId(rawModel: string): string {
@@ -71,35 +178,45 @@ export function filterAllowedGeminiModels(models: readonly string[]): string[] {
   return result
 }
 
-export function resolveGeminiApiKey(explicitKey?: string): string | null {
-  const candidate =
-    typeof explicitKey === 'string'
-      ? explicitKey.trim()
-      : readUserSettings().geminiApiKey.trim()
-  return candidate.length > 0 ? candidate : null
+export function cleanGeminiJsonText(rawText: string): string {
+  return rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim()
+}
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
 }
 
 export interface CallGeminiOptions {
-  tier: AiTier
   prompt: string
   systemInstruction?: string
+  tier?: AiTier
   apiKey?: string
   timeoutMs?: number
+  responseMimeType?: 'text/plain' | 'application/json'
+  temperature?: number
   modelsOverride?: readonly string[]
   fetchImpl?: typeof fetch
+  sleepImpl?: (ms: number) => Promise<void>
 }
-
-export type GeminiErrorCode = 'missing_key' | 'auth' | 'network' | 'exhausted'
 
 export type CallGeminiResult =
   | {
       ok: true
       text: string
       model: string
+      usedModel: string
+      tier: AiTier
+      latencyMs: number
     }
   | {
       ok: false
-      code: GeminiErrorCode
+      code: GeminiClientErrorCode
       message: string
       retryable: boolean
       statusCode?: number
@@ -113,9 +230,6 @@ interface GeminiGenerateResponse {
       }>
     }
   }>
-  error?: {
-    message?: string
-  }
 }
 
 function extractTextFromResponse(payload: GeminiGenerateResponse): string {
@@ -129,24 +243,6 @@ function extractTextFromResponse(payload: GeminiGenerateResponse): string {
     .trim()
 }
 
-async function fetchWithTimeout(
-  fetchImpl: typeof fetch,
-  url: string,
-  init: RequestInit,
-  timeoutMs: number,
-): Promise<Response> {
-  const controller = new AbortController()
-  const timerId = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    return await fetchImpl(url, {
-      ...init,
-      signal: controller.signal,
-    })
-  } finally {
-    clearTimeout(timerId)
-  }
-}
-
 export async function callGeminiWithFallback(
   options: CallGeminiOptions,
 ): Promise<CallGeminiResult> {
@@ -154,115 +250,206 @@ export async function callGeminiWithFallback(
   if (!apiKey) {
     return {
       ok: false,
-      code: 'missing_key',
+      code: 'MISSING_KEY',
       retryable: false,
       message:
-        'Chưa nhập Gemini API Key. Bạn có thể thêm key trong mục Cài đặt hoặc dùng nút Copy Prompt để hỏi trên Gemini.',
+        'Chưa có Gemini API Key. Vui lòng nhập API Key cá nhân trong phần Cài đặt hoặc dùng nút Copy Prompt.',
     }
   }
 
-  const candidateSource = options.modelsOverride ?? DEFAULT_TIER_CANDIDATES[options.tier]
+  const tier: AiTier = options.tier ?? 'fast'
+  const candidateSource = options.modelsOverride ?? TIER_MODEL_KEYWORDS[tier]
   const models = filterAllowedGeminiModels(candidateSource)
   if (models.length === 0) {
     return {
       ok: false,
-      code: 'exhausted',
+      code: 'NETWORK_ERROR',
       retryable: false,
       message: 'Không có model Gemini text hợp lệ khả dụng.',
     }
   }
 
-  const timeoutMs = options.timeoutMs ?? TIER_TIMEOUT_MS[options.tier]
+  const totalTimeoutMs = options.timeoutMs ?? TIER_TIMEOUT_MS[tier]
+  const startedAt = Date.now()
+  const deadline = startedAt + totalTimeoutMs
   const fetchImpl = options.fetchImpl ?? fetch
+  const sleepImpl = options.sleepImpl ?? defaultSleep
 
-  let lastStatusCode: number | undefined
-  let lastErrorMessage = 'Không nhận được phản hồi từ Gemini.'
+  let lastFailure: {
+    code: GeminiClientErrorCode
+    message: string
+    statusCode?: number
+  } | null = null
 
-  for (const model of models) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      model,
-    )}:generateContent`
+  const generationConfig: Record<string, unknown> = {}
+  if (options.responseMimeType) {
+    generationConfig.responseMimeType = options.responseMimeType
+  }
+  if (typeof options.temperature === 'number') {
+    generationConfig.temperature = options.temperature
+  }
 
-    const bodyPayload: Record<string, unknown> = {
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: options.prompt }],
-        },
-      ],
+  const bodyPayload: Record<string, unknown> = {
+    contents: [{ role: 'user', parts: [{ text: options.prompt }] }],
+  }
+  if (options.systemInstruction && options.systemInstruction.trim()) {
+    bodyPayload.systemInstruction = {
+      parts: [{ text: options.systemInstruction.trim() }],
     }
+  }
+  if (Object.keys(generationConfig).length > 0) {
+    bodyPayload.generationConfig = generationConfig
+  }
 
-    if (options.systemInstruction && options.systemInstruction.trim()) {
-      bodyPayload.systemInstruction = {
-        parts: [{ text: options.systemInstruction.trim() }],
+  for (let i = 0; i < models.length; i += 1) {
+    const modelId = models[i]!
+    const remainingMs = deadline - Date.now()
+    if (remainingMs < MIN_ATTEMPT_BUDGET_MS) {
+      return {
+        ok: false,
+        code: lastFailure?.code ?? 'TIMEOUT',
+        ...(lastFailure?.statusCode !== undefined
+          ? { statusCode: lastFailure.statusCode }
+          : {}),
+        retryable: true,
+        message:
+          lastFailure?.message ??
+          'Kết nối AI quá thời gian chờ. Vui lòng thử lại.',
       }
     }
 
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), remainingMs)
+
     try {
-      const response = await fetchWithTimeout(
-        fetchImpl,
-        endpoint,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
-          },
-          body: JSON.stringify(bodyPayload),
-        },
-        timeoutMs,
-      )
+      const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(
+        modelId,
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`
+
+      const response = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify(bodyPayload),
+      })
 
       if (response.status === 401 || response.status === 403) {
         return {
           ok: false,
-          code: 'auth',
+          code: 'AUTH_ERROR',
           statusCode: response.status,
           retryable: false,
           message:
-            'Gemini API Key không hợp lệ hoặc không có quyền truy cập (401/403). Hãy kiểm tra lại key trong Cài đặt.',
+            'API Key không hợp lệ hoặc đã bị thu hồi (401/403). Vui lòng kiểm tra lại trong Cài đặt.',
         }
       }
 
-      if (response.status === 429 || response.status >= 500) {
-        lastStatusCode = response.status
-        lastErrorMessage = `Model ${model} tạm quá tải hoặc lỗi máy chủ (${response.status}).`
+      if (response.status === 429) {
+        lastFailure = {
+          code: 'RATE_LIMIT',
+          statusCode: 429,
+          message:
+            'API Key đã chạm giới hạn lượt gọi (429). Vui lòng đợi ít phút hoặc đổi Key khác.',
+        }
+        if (
+          i < models.length - 1 &&
+          deadline - Date.now() > FAILOVER_BACKOFF_MS + MIN_ATTEMPT_BUDGET_MS
+        ) {
+          await sleepImpl(FAILOVER_BACKOFF_MS)
+        }
         continue
       }
 
       if (!response.ok) {
-        lastStatusCode = response.status
-        lastErrorMessage = `Yêu cầu tới ${model} thất bại (${response.status}).`
+        lastFailure = {
+          code: 'NETWORK_ERROR',
+          statusCode: response.status,
+          message: `Máy chủ Gemini phản hồi lỗi (${response.status}).`,
+        }
+        if (
+          i < models.length - 1 &&
+          deadline - Date.now() > FAILOVER_BACKOFF_MS + MIN_ATTEMPT_BUDGET_MS
+        ) {
+          await sleepImpl(FAILOVER_BACKOFF_MS)
+        }
         continue
       }
 
       const data = (await response.json()) as GeminiGenerateResponse
       const text = extractTextFromResponse(data)
       if (!text) {
-        lastErrorMessage = `Model ${model} trả về nội dung trống.`
+        lastFailure = {
+          code: 'NETWORK_ERROR',
+          message: `Model ${modelId} trả về nội dung rỗng.`,
+        }
         continue
       }
 
       return {
         ok: true,
         text,
-        model,
+        model: modelId,
+        usedModel: modelId,
+        tier,
+        latencyMs: Date.now() - startedAt,
       }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        lastErrorMessage = `Quá thời gian chờ (${Math.round(timeoutMs / 1000)}s) khi gọi ${model}.`
+        lastFailure = {
+          code: 'TIMEOUT',
+          message: 'Kết nối AI bị quá thời gian (Timeout).',
+        }
       } else {
-        lastErrorMessage =
-          'Không thể kết nối tới Gemini (kiểm tra mạng hoặc dùng nút Copy Prompt).'
+        lastFailure = {
+          code: 'NETWORK_ERROR',
+          message:
+            'Lỗi kết nối mạng tới Gemini AI (kiểm tra mạng hoặc dùng nút Copy Prompt).',
+        }
       }
+
+      if (
+        i < models.length - 1 &&
+        deadline - Date.now() > FAILOVER_BACKOFF_MS + MIN_ATTEMPT_BUDGET_MS
+      ) {
+        await sleepImpl(FAILOVER_BACKOFF_MS)
+      }
+    } finally {
+      clearTimeout(timer)
     }
   }
 
   return {
     ok: false,
-    code: lastStatusCode ? 'exhausted' : 'network',
-    ...(lastStatusCode !== undefined ? { statusCode: lastStatusCode } : {}),
+    code: lastFailure?.code ?? 'NETWORK_ERROR',
+    ...(lastFailure?.statusCode !== undefined
+      ? { statusCode: lastFailure.statusCode }
+      : {}),
     retryable: true,
-    message: lastErrorMessage,
+    message:
+      lastFailure?.message ??
+      'Không thể kết nối tới các model Gemini. Vui lòng thử lại.',
+  }
+}
+
+export async function callGeminiJson<T>(
+  options: Omit<CallGeminiOptions, 'responseMimeType'>,
+): Promise<T> {
+  const result = await callGeminiWithFallback({
+    ...options,
+    responseMimeType: 'application/json',
+  })
+
+  if (!result.ok) {
+    throw new GeminiClientError(result.code, result.message, result.statusCode)
+  }
+
+  const cleaned = cleanGeminiJsonText(result.text)
+  try {
+    return JSON.parse(cleaned) as T
+  } catch {
+    throw new GeminiClientError(
+      'JSON_PARSE_ERROR',
+      'AI trả về dữ liệu không đúng định dạng JSON. Vui lòng thử lại.',
+    )
   }
 }

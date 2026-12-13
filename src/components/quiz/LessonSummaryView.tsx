@@ -20,6 +20,7 @@ export interface LessonSummaryViewProps {
   attempt: Attempt
   savedQuestions: readonly SavedQuestion[]
   settings: UserSettings
+  apiKey: string
   onBackToLibrary: () => void
   onReviewAnswers: () => void
   onStartFreshAttempt: (nextAttempt: Attempt) => void
@@ -31,6 +32,7 @@ export function LessonSummaryView({
   attempt,
   savedQuestions,
   settings,
+  apiKey,
   onBackToLibrary,
   onReviewAnswers,
   onStartFreshAttempt,
@@ -116,10 +118,10 @@ export function LessonSummaryView({
   ])
 
   const [aiLoading, setAiLoading] = useState<boolean>(() =>
-    Boolean(settings.geminiApiKey.trim()),
+    Boolean(apiKey.trim()),
   )
   const [aiText, setAiText] = useState<string>('')
-  const [aiModel, setAiModel] = useState<string>('')
+  const [aiMeta, setAiMeta] = useState<string>('')
   const [aiError, setAiError] = useState<string | null>(null)
   const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false)
 
@@ -128,7 +130,7 @@ export function LessonSummaryView({
     setAiError(null)
     const res = await callGeminiWithFallback({
       tier: 'deep',
-      apiKey: settings.geminiApiKey,
+      apiKey,
       prompt: reviewPrompt,
     })
     setAiLoading(false)
@@ -137,21 +139,21 @@ export function LessonSummaryView({
       return
     }
     setAiText(res.text)
-    setAiModel(res.model)
-  }, [reviewPrompt, settings.geminiApiKey])
+    setAiMeta(`${res.model} · ${res.latencyMs}ms`)
+  }, [apiKey, reviewPrompt])
 
   useEffect(() => {
-    if (!settings.geminiApiKey.trim()) return
+    if (!apiKey.trim()) return
     let active = true
     void callGeminiWithFallback({
       tier: 'deep',
-      apiKey: settings.geminiApiKey,
+      apiKey,
       prompt: reviewPrompt,
     }).then((res) => {
       if (!active) return
       if (res.ok) {
         setAiText(res.text)
-        setAiModel(res.model)
+        setAiMeta(`${res.model} · ${res.latencyMs}ms`)
         setAiError(null)
       } else {
         setAiError(res.message)
@@ -161,7 +163,7 @@ export function LessonSummaryView({
     return () => {
       active = false
     }
-  }, [reviewPrompt, settings.geminiApiKey])
+  }, [apiKey, reviewPrompt])
 
   const handleRedoWrong = () => {
     const wrongIds = attempt.questionIds.filter((qId) => {
@@ -410,7 +412,7 @@ export function LessonSummaryView({
             </Button>
           </div>
 
-          {!settings.geminiApiKey.trim() ? (
+          {!apiKey.trim() ? (
             <div className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] p-4 space-y-2">
               <p className="text-[14px] text-[var(--tora-text-primary)]">
                 Chưa gắn Gemini API Key trong Cài đặt. Bạn vẫn có thể bấm nút{' '}
@@ -441,9 +443,9 @@ export function LessonSummaryView({
               <div className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] p-4 text-[14px] sm:text-[15px] leading-[1.6] text-[var(--tora-text-primary)] whitespace-pre-wrap">
                 {aiText}
               </div>
-              {aiModel ? (
+              {aiMeta ? (
                 <div className="flex items-center justify-between text-[12px] text-[var(--tora-text-muted)]">
-                  <span className="tora-mono">{aiModel}</span>
+                  <span className="tora-mono">{aiMeta}</span>
                   <Button
                     variant="ghost"
                     size="md"

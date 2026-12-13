@@ -42,6 +42,7 @@ export function TermLookupPopover({
   const [expanded, setExpanded] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(false)
   const [explanation, setExplanation] = useState<string>('')
+  const [meta, setMeta] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
   const [added, setAdded] = useState<boolean>(false)
 
@@ -135,12 +136,14 @@ export function TermLookupPopover({
       return
     }
     setExplanation(res.text)
+    setMeta(`${res.model} · ${res.latencyMs}ms`)
   }
 
   const closeAll = () => {
     setAnchor(null)
     setExpanded(false)
     setExplanation('')
+    setMeta('')
     setError(null)
   }
 
@@ -207,6 +210,11 @@ export function TermLookupPopover({
           <p className="text-[14px] leading-[1.55] text-[var(--tora-text-primary)] whitespace-pre-wrap">
             {explanation}
           </p>
+          {meta ? (
+            <p className="text-[11px] tora-mono text-[var(--tora-text-muted)]">
+              {meta}
+            </p>
+          ) : null}
 
           {activeQuestionId ? (
             <Button

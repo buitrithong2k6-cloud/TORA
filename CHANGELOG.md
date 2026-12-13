@@ -4,6 +4,9 @@ Mọi cột mốc phát triển và lịch sử task cũ của dự án TORA đ�
 
 ## [Unreleased]
 
+### Changed
+- Nâng cấp lõi gọi AI [geminiClient.ts](./src/lib/geminiClient.ts) theo chuẩn Client-side BYOK từ `NEWone`: gọi REST API qua `?key=...` (tránh CORS preflight header), tách khóa lưu riêng `tora_gemini_api_key` kèm lọc ký tự ẩn `/[^\x21-\x7E]/g`, áp dụng chuỗi `TIER_MODEL_KEYWORDS` (`fast`/`advanced`/`deep`), tổng deadline (`10s/16s/25s`), nghỉ `500ms` khi failover, bổ sung `GeminiClientError`, `cleanGeminiJsonText`, `callGeminiJson<T>` và hiển thị `model · latencyMs` trên các màn hình AI.
+
 ### Added
 - Màn hình Tổng kết cuối bài (`LessonSummaryView`): đánh giá Đạt/Chưa đạt theo ngưỡng tùy chỉnh, bảng phân tích từng `section` gắn nhãn *Cần ôn tập ưu tiên*, nhận xét AI (`deep`) kèm nút Copy Prompt và Làm lại câu sai / Làm lại tất cả.
 - Trung tâm Ghi chú (`NotesHubView`): tìm kiếm bất biến, lọc theo Môn học / Bài học, sửa/xóa ghi chú có xác nhận và xuất file Word (`.doc` UTF-8) hoặc Markdown (`.md`).

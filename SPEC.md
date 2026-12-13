@@ -124,7 +124,8 @@
 ### 4.1. Chiến lược Lưu trữ Local-first
 
 - **IndexedDB (`tora-db`):** Lưu `folders`, `lessons`, `attempts`, `savedQuestions`, `notes` (đủ dung lượng cho nhiều môn Y khoa). Mọi thao tác đọc/ghi bọc `try/catch`; nếu trình duyệt chặn IndexedDB (VD: Safari Private Mode nghiêm ngặt), tự động fallback sang bộ nhớ tạm kèm cảnh báo rõ ràng, tuyệt đối không crash trắng trang.
-- **`localStorage` (`tora:settings:v1`):** Lưu `UserSettings` (`theme`, `geminiApiKey`, `passThreshold`, `weakSectionThreshold`), bọc `try/catch`.
+- **`localStorage` (`tora:settings:v1`):** Lưu `UserSettings` (`theme`, `passThreshold`, `weakSectionThreshold`), bọc `try/catch`.
+- **`localStorage` (`tora_gemini_api_key`):** Lưu riêng Gemini API Key cá nhân (BYOK), tự làm sạch ký tự ẩn `/[^\x21-\x7E]/g`, bọc `try/catch` qua `getStoredGeminiApiKey` / `saveStoredGeminiApiKey` / `clearStoredGeminiApiKey`.
 - **Immutability & Strict Types:** Tuyệt đối `0 any`; mọi thao tác lọc, sắp xếp, tìm kiếm, xáo trộn không mutate mảng/object gốc.
 
 ### 4.2. TypeScript Domain Interfaces
@@ -209,7 +210,6 @@ export interface QuestionNote extends BaseEntity {
 export interface UserSettings {
   schemaVersion: 1
   theme: 'light' | 'dark'
-  geminiApiKey: string
   passThreshold: number // Mặc định: 80
   weakSectionThreshold: number // Mặc định: 70
 }
@@ -255,15 +255,16 @@ export interface UserSettings {
 
 ### 5.1. Cổng gọi Gemini duy nhất (`src/lib/geminiClient.ts`)
 
-- **100% lời gọi AI** trong ứng dụng phải đi qua `callGeminiWithFallback` và lấy key qua `resolveGeminiApiKey` tại `src/lib/geminiClient.ts`. Cấm gọi API Gemini rời rạc ở component/hook.
-- **Bảo mật BYOK:** Không hardcode hoặc commit bất kỳ API Key nào trong mã nguồn; key chỉ lưu cục bộ ở `localStorage` phía trình duyệt người dùng.
-- **Phân tầng model (`AiTier`) & Timeout chuẩn:**
-  - `fast`: `12_000ms` (tra thuật ngữ Y khoa dùng `FAST_LOOKUP_TIMEOUT_MS = 10_000ms`).
-  - `advanced`: `16_000ms` (Hỏi AI theo ngữ cảnh câu hỏi).
-  - `deep`: `18_000ms` (AI chấm & nhận xét tổng kết cuối bài; tác vụ JSON nặng nếu có tối đa `HEAVY_JSON_TIMEOUT_MS = 28_000ms`).
-- **Chính sách xử lý lỗi:**
-  - `401 / 403`: Dừng ngay (`fast-fail`), hiển thị hướng dẫn kiểm tra lại Gemini API Key.
-  - `429` / `5xx` / timeout: Tự động fallback sang model kế tiếp trong danh sách hợp lệ; nếu cạn danh sách, trả lỗi thân thiện kèm nút **Thử lại** và phương án **Copy Prompt**.
+- **100% lời gọi AI** trong ứng dụng phải đi qua `callGeminiWithFallback` (hoặc `callGeminiJson`) và đọc/lưu key duy nhất qua `getStoredGeminiApiKey` / `saveStoredGeminiApiKey` / `clearStoredGeminiApiKey` (`localStorage` khóa `tora_gemini_api_key`, tự lọc ký tự ẩn `/[^\x21-\x7E]/g`, bọc `try/catch`). Cấm gọi API Gemini rời rạc ở component/hook.
+- **Bảo mật BYOK & CORS Safari/iPadOS:** Không hardcode hoặc commit bất kỳ API Key nào trong mã nguồn; gọi trực tiếp Gemini REST API với `?key=...` (không gửi custom header `x-goog-api-key`).
+- **Phân tầng model (`TIER_MODEL_KEYWORDS`) & Tổng deadline chuẩn:**
+  - `fast` (`10_000ms` — tra thuật ngữ Y khoa): `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite` → `gemini-2.5-flash-lite` → `gemini-3-flash` → `gemini-2.5-flash`.
+  - `advanced` (`16_000ms` — Hỏi AI theo ngữ cảnh câu hỏi): `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3-flash` → `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite`.
+  - `deep` (`25_000ms` — AI chấm & nhận xét tổng kết cuối bài; tác vụ JSON nặng tối đa `28_000ms`): `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite`.
+- **Chính sách xử lý lỗi, Backoff & Kết quả:**
+  - `401 / 403`: Dừng ngay (`fast-fail`, mã `AUTH_ERROR`), không thử model kế tiếp, hiển thị hướng dẫn kiểm tra lại Gemini API Key.
+  - `429` / `5xx` / `timeout` / phản hồi rỗng: Nghỉ `500ms` (`FAILOVER_BACKOFF_MS`) nếu còn đủ quỹ thời gian (`MIN_ATTEMPT_BUDGET_MS = 1_500ms`) rồi tự động nhảy sang model kế tiếp; nếu cạn danh sách, trả lỗi thân thiện kèm mã lỗi (`RATE_LIMIT` / `TIMEOUT` / `NETWORK_ERROR`), nút **Thử lại** và phương án **Copy Prompt**.
+  - Cung cấp sẵn `GeminiClientError`, `cleanGeminiJsonText` (bóc markdown fence ```` ```json ````) và `callGeminiJson<T>`; `callGeminiWithFallback` trả về kiểu an toàn kèm `model` và độ trễ `latencyMs` để hiển thị trên UI.
 - **Lọc model tự động:** Loại trừ các model không phải text (`-image`, `-tts`, `-live`, `-audio`, `-transcribe`, `embedding`, `imagen`, `veo`, `lyria`, `robotics`, `computer-use`, `aqa`), dòng cũ (`gemini-1.0`, `gemini-1.5`, `gemini-2.0`, `gemini-pro`), và model bị khóa (`neon`, `carbon`, `argon`).
 
 ### 5.2. Quy tắc UI / UX AI Drawers & Z-Index

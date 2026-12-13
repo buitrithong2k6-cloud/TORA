@@ -5,19 +5,25 @@ import { Badge, Button, Card, ErrorBanner, Icon } from '../ui/index.ts'
 
 export interface SettingsViewProps {
   settings: UserSettings
+  geminiApiKey: string
   onUpdateSettings: (patch: Partial<UserSettings>) => void
+  onSaveGeminiApiKey: (apiKey: string) => void
+  onClearGeminiApiKey: () => void
   onExportBackup: () => string
   onImportBackup: (rawJson: string) => { ok: true } | { ok: false; error: string }
 }
 
 export function SettingsView({
   settings,
+  geminiApiKey,
   onUpdateSettings,
+  onSaveGeminiApiKey,
+  onClearGeminiApiKey,
   onExportBackup,
   onImportBackup,
 }: SettingsViewProps) {
   const isDark = settings.theme === 'dark'
-  const [apiKeyInput, setApiKeyInput] = useState<string>(settings.geminiApiKey)
+  const [apiKeyInput, setApiKeyInput] = useState<string>(geminiApiKey)
   const [showKey, setShowKey] = useState<boolean>(false)
   const [keySavedMessage, setKeySavedMessage] = useState<string | null>(null)
   const [backupMessage, setBackupMessage] = useState<{
@@ -26,14 +32,14 @@ export function SettingsView({
   } | null>(null)
 
   const handleSaveKey = () => {
-    onUpdateSettings({ geminiApiKey: apiKeyInput.trim() })
+    onSaveGeminiApiKey(apiKeyInput)
     setKeySavedMessage('Đã lưu Gemini API Key cục bộ trên trình duyệt.')
     setTimeout(() => setKeySavedMessage(null), 2500)
   }
 
   const handleClearKey = () => {
     setApiKeyInput('')
-    onUpdateSettings({ geminiApiKey: '' })
+    onClearGeminiApiKey()
     setKeySavedMessage('Đã xóa API Key khỏi thiết bị.')
     setTimeout(() => setKeySavedMessage(null), 2500)
   }
@@ -144,8 +150,8 @@ export function SettingsView({
               Key chỉ lưu cục bộ trên trình duyệt để dùng cho Hỏi AI, Tra thuật ngữ Y khoa và Nhận xét cuối bài.
             </p>
           </div>
-          <Badge tone={settings.geminiApiKey ? 'correct' : 'neutral'}>
-            {settings.geminiApiKey ? 'Đã gắn key' : 'Chưa có key'}
+          <Badge tone={geminiApiKey ? 'correct' : 'neutral'}>
+            {geminiApiKey ? 'Đã gắn key' : 'Chưa có key'}
           </Badge>
         </div>
 
@@ -172,7 +178,7 @@ export function SettingsView({
           <Button variant="primary" onClick={handleSaveKey}>
             Lưu API Key
           </Button>
-          {settings.geminiApiKey ? (
+          {geminiApiKey ? (
             <Button variant="secondary" onClick={handleClearKey}>
               Xóa Key
             </Button>

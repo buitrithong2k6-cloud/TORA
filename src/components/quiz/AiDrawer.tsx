@@ -18,6 +18,7 @@ interface EphemeralExchange {
   userPrompt: string
   answerText: string
   model: string
+  latencyMs: number
 }
 
 const PRESET_QUESTIONS = [
@@ -101,6 +102,7 @@ Hãy giải đáp bằng tiếng Việt súc tích, chính xác theo chuẩn Y k
         userPrompt: trimmed,
         answerText: result.text,
         model: result.model,
+        latencyMs: result.latencyMs,
       },
     ])
   }
@@ -184,7 +186,7 @@ Hãy giải đáp bằng tiếng Việt súc tích, chính xác theo chuẩn Y k
                 </p>
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--tora-border-subtle)]">
                   <span className="text-[11px] tora-mono text-[var(--tora-text-muted)]">
-                    {item.model}
+                    {item.model} · {item.latencyMs}ms
                   </span>
                   <Button
                     variant="secondary"

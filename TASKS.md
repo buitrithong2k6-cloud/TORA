@@ -4,9 +4,11 @@
 
 ## Đang thực hiện / Tiếp theo (Next)
 
-- (Đã hoàn thành toàn bộ danh sách MVP — sẵn sàng kiểm thử thực tế trên trình duyệt hoặc bổ sung nâng cấp mới theo yêu cầu.)
+- (Đã hoàn thành toàn bộ danh sách công việc hiện tại.)
 
 ## Hoàn thành gần nhất (Recent Completed — tối đa 10)
+
+- [x] Nâng cấp `src/lib/geminiClient.ts` theo chuẩn `NEWone` Client-side BYOK (`?key=...`, khóa lưu riêng `tora_gemini_api_key`, chuỗi `TIER_MODEL_KEYWORDS`, tổng deadline `10s/16s/25s`, `500ms` backoff, `GeminiClientError`, `cleanGeminiJsonText`, `callGeminiJson`, hiển thị `model` + `latencyMs`), cập nhật `SettingsView`, các màn AI và unit test.
 
 - [x] Xây dựng màn hình Tổng kết cuối bài (phân tích theo `sections`, ngưỡng Đạt/Ôn ưu tiên, AI nhận xét + Copy Prompt) và Trung tâm Ghi chú + Xuất file Word (`.doc`) / Markdown (`.md`).
 - [x] Xây dựng `AiDrawer` (`z-[800]`, không `role="dialog"`), `TermLookupPopover` (`z-[900]`, nút nổi `Tra thuật ngữ` trên iPad/Safari) và CRUD Ghi chú câu hỏi (thêm/sửa/xóa có xác nhận).

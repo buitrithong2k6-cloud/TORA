@@ -77,7 +77,7 @@ export function App() {
         savedQuestionIds={savedIdsForActiveLesson}
         notes={store.snapshot.notes}
         passThreshold={store.settings.passThreshold}
-        apiKey={store.settings.geminiApiKey}
+        apiKey={store.geminiApiKey}
         onExitToLibrary={() => {
           setActiveAttemptId(null)
         }}
@@ -108,6 +108,7 @@ export function App() {
         attempt={summaryAttempt}
         savedQuestions={store.snapshot.savedQuestions}
         settings={store.settings}
+        apiKey={store.geminiApiKey}
         onBackToLibrary={() => {
           setSummaryAttemptId(null)
           setActiveTab('library')
@@ -184,7 +185,10 @@ export function App() {
       {activeTab === 'settings' ? (
         <SettingsView
           settings={store.settings}
+          geminiApiKey={store.geminiApiKey}
           onUpdateSettings={store.updateSettings}
+          onSaveGeminiApiKey={store.saveGeminiApiKey}
+          onClearGeminiApiKey={store.clearGeminiApiKey}
           onExportBackup={store.exportBackupJson}
           onImportBackup={store.importBackupJson}
         />

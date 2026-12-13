@@ -79,7 +79,6 @@ export interface QuestionNote extends BaseEntity {
 export interface UserSettings {
   schemaVersion: 1
   theme: 'light' | 'dark'
-  geminiApiKey: string
   passThreshold: number
   weakSectionThreshold: number
 }

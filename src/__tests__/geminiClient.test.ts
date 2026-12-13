@@ -1,18 +1,40 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  callGeminiJson,
   callGeminiWithFallback,
+  cleanGeminiJsonText,
+  clearStoredGeminiApiKey,
   FAST_LOOKUP_TIMEOUT_MS,
   filterAllowedGeminiModels,
+  GeminiClientError,
+  getStoredGeminiApiKey,
   isAllowedGeminiModel,
   resolveGeminiApiKey,
+  saveStoredGeminiApiKey,
+  TIER_MODEL_KEYWORDS,
   TIER_TIMEOUT_MS,
+  TORA_GEMINI_KEY_STORAGE,
+  type KeyStorageLike,
 } from '../lib/geminiClient.ts'
 
-describe('geminiClient', () => {
-  it('filters out non-text, legacy, and locked models strictly', () => {
+function createMemoryKeyStorage(): KeyStorageLike {
+  const map = new Map<string, string>()
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value)
+    },
+    removeItem: (key) => {
+      map.delete(key)
+    },
+  }
+}
+
+describe('geminiClient (NEWone Client-side BYOK)', () => {
+  it('filters out non-text, legacy, and locked models strictly and exposes exact tier chains', () => {
     const allowed = filterAllowedGeminiModels([
-      'models/gemini-2.5-flash',
-      'gemini-2.5-pro',
+      'models/gemini-3.1-flash-lite',
+      'gemini-2.5-flash',
       'gemini-1.5-flash',
       'gemini-2.0-flash',
       'gemini-1.0-pro',
@@ -27,16 +49,43 @@ describe('geminiClient', () => {
       'imagen-3.0',
     ])
 
-    expect(allowed).toEqual(['gemini-2.5-flash', 'gemini-2.5-pro'])
-    expect(isAllowedGeminiModel('gemini-2.5-flash-lite')).toBe(true)
+    expect(allowed).toEqual(['gemini-3.1-flash-lite', 'gemini-2.5-flash'])
+    expect(isAllowedGeminiModel('gemini-4-hydrogen')).toBe(true)
     expect(isAllowedGeminiModel('gemini-2.0-flash-exp')).toBe(false)
+    expect(TIER_MODEL_KEYWORDS.fast[0]).toBe('gemini-3.1-flash-lite')
+    expect(TIER_MODEL_KEYWORDS.advanced[0]).toBe('gemini-3.8-flash')
+    expect(TIER_MODEL_KEYWORDS.deep[0]).toBe('gemini-4-hydrogen')
     expect(FAST_LOOKUP_TIMEOUT_MS).toBe(10_000)
-    expect(TIER_TIMEOUT_MS.fast).toBe(12_000)
+    expect(TIER_TIMEOUT_MS.fast).toBe(10_000)
     expect(TIER_TIMEOUT_MS.advanced).toBe(16_000)
-    expect(TIER_TIMEOUT_MS.deep).toBe(18_000)
+    expect(TIER_TIMEOUT_MS.deep).toBe(25_000)
   })
 
-  it('returns missing_key immediately when no API key is provided', async () => {
+  it('sanitizes invisible characters when storing/reading API key and handles storage errors safely', () => {
+    const storage = createMemoryKeyStorage()
+    expect(saveStoredGeminiApiKey('  AIza-Test\u200B\n123  ', storage)).toBe(true)
+    expect(storage.getItem(TORA_GEMINI_KEY_STORAGE)).toBe('AIza-Test123')
+    expect(getStoredGeminiApiKey(storage)).toBe('AIza-Test123')
+    expect(clearStoredGeminiApiKey(storage)).toBe(true)
+    expect(getStoredGeminiApiKey(storage)).toBe('')
+
+    const throwingStorage: KeyStorageLike = {
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+      removeItem: () => {
+        throw new Error('SecurityError')
+      },
+    }
+    expect(getStoredGeminiApiKey(throwingStorage)).toBe('')
+    expect(saveStoredGeminiApiKey('abc', throwingStorage)).toBe(false)
+    expect(clearStoredGeminiApiKey(throwingStorage)).toBe(false)
+  })
+
+  it('returns MISSING_KEY immediately when no API key is provided', async () => {
     expect(resolveGeminiApiKey('   ')).toBeNull()
     const result = await callGeminiWithFallback({
       tier: 'fast',
@@ -45,10 +94,10 @@ describe('geminiClient', () => {
     })
     expect(result.ok).toBe(false)
     if (result.ok) return
-    expect(result.code).toBe('missing_key')
+    expect(result.code).toBe('MISSING_KEY')
   })
 
-  it('fast-fails immediately on 401/403 without falling back to secondary models', async () => {
+  it('sends ?key= query param without x-goog-api-key header and fast-fails on 401/403', async () => {
     const fetchMock = vi.fn(
       async () =>
         new Response(JSON.stringify({ error: { message: 'Invalid key' } }), {
@@ -59,19 +108,27 @@ describe('geminiClient', () => {
     const result = await callGeminiWithFallback({
       tier: 'fast',
       prompt: 'Giải thích nút xoang',
-      apiKey: 'fake-key',
+      apiKey: 'AIza-FakeKey',
       fetchImpl: fetchMock as unknown as typeof fetch,
+      sleepImpl: async () => {},
     })
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [calledUrl, calledInit] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ]
+    expect(calledUrl).toContain('?key=AIza-FakeKey')
+    expect(calledInit.headers).toEqual({ 'Content-Type': 'application/json' })
     expect(result.ok).toBe(false)
     if (result.ok) return
-    expect(result.code).toBe('auth')
+    expect(result.code).toBe('AUTH_ERROR')
     expect(result.retryable).toBe(false)
   })
 
-  it('falls back to secondary model on 429 and returns success', async () => {
+  it('backs off and falls back to secondary model on 429 and reports latencyMs', async () => {
     let callCount = 0
+    const sleepMock = vi.fn(async () => {})
     const fetchMock = vi.fn(async () => {
       callCount += 1
       if (callCount === 1) {
@@ -96,12 +153,66 @@ describe('geminiClient', () => {
       prompt: 'Giải thích nút xoang',
       apiKey: 'valid-looking-key',
       fetchImpl: fetchMock as unknown as typeof fetch,
+      sleepImpl: sleepMock,
     })
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(sleepMock).toHaveBeenCalledWith(500)
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.model).toBe('gemini-2.5-flash')
+    expect(result.model).toBe('gemini-3.5-flash-lite')
+    expect(result.usedModel).toBe('gemini-3.5-flash-lite')
+    expect(result.latencyMs).toBeGreaterThanOrEqual(0)
     expect(result.text).toContain('Nút xoang')
+  })
+
+  it('cleans markdown code fences and parses structured JSON via callGeminiJson', async () => {
+    expect(cleanGeminiJsonText('```json\n{"ok":true}\n```')).toBe('{"ok":true}')
+
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [{ text: '```json\n{"term":"SA node","score":95}\n```' }],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+    )
+
+    const parsed = await callGeminiJson<{ term: string; score: number }>({
+      tier: 'fast',
+      prompt: 'return json',
+      apiKey: 'key-1',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      sleepImpl: async () => {},
+    })
+
+    expect(parsed).toEqual({ term: 'SA node', score: 95 })
+
+    const badJsonFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: 'not valid json' }] } }],
+          }),
+          { status: 200 },
+        ),
+    )
+
+    await expect(
+      callGeminiJson({
+        tier: 'fast',
+        prompt: 'return json',
+        apiKey: 'key-1',
+        fetchImpl: badJsonFetch as unknown as typeof fetch,
+        sleepImpl: async () => {},
+      }),
+    ).rejects.toThrow(GeminiClientError)
   })
 })

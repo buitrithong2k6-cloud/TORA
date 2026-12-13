@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createBackupPayload, parseBackupPayload } from '../lib/backup.ts'
+import {
+  clearStoredGeminiApiKey,
+  getStoredGeminiApiKey,
+  sanitizeApiKey,
+  saveStoredGeminiApiKey,
+} from '../lib/geminiClient.ts'
 import { createId } from '../lib/id.ts'
 import { createSampleMedicalSeed } from '../lib/sampleLesson.ts'
 import {
@@ -29,6 +35,7 @@ import type {
 export interface ToraStore {
   snapshot: ToraDatabaseSnapshot
   settings: UserSettings
+  geminiApiKey: string
   loading: boolean
   loadError: string | null
   storageWarning: string | null
@@ -51,6 +58,8 @@ export interface ToraStore {
   ) => QuestionNote
   deleteNote: (noteId: string) => void
   updateSettings: (patch: Partial<UserSettings>) => void
+  saveGeminiApiKey: (rawKey: string) => void
+  clearGeminiApiKey: () => void
   toggleTheme: () => void
   exportBackupJson: () => string
   importBackupJson: (rawJson: string) => { ok: true } | { ok: false; error: string }
@@ -69,6 +78,9 @@ export function useToraStore(): ToraStore {
     return initial
   })
   const settingsRef = useRef<UserSettings>(settings)
+  const [geminiApiKey, setGeminiApiKey] = useState<string>(() =>
+    getStoredGeminiApiKey(),
+  )
 
   const [loading, setLoading] = useState<boolean>(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -377,9 +389,26 @@ export function useToraStore(): ToraStore {
     [commitSnapshot, updateSettings],
   )
 
+  const saveGeminiApiKey = useCallback((rawKey: string) => {
+    const cleaned = sanitizeApiKey(rawKey)
+    setGeminiApiKey(cleaned)
+    const ok = saveStoredGeminiApiKey(cleaned)
+    if (!ok) {
+      setStorageWarning(
+        'Trình duyệt đang hạn chế bộ nhớ cục bộ. API Key chỉ dùng tạm trong phiên hiện tại.',
+      )
+    }
+  }, [])
+
+  const clearGeminiApiKey = useCallback(() => {
+    setGeminiApiKey('')
+    clearStoredGeminiApiKey()
+  }, [])
+
   return {
     snapshot,
     settings,
+    geminiApiKey,
     loading,
     loadError,
     storageWarning,
@@ -397,6 +426,8 @@ export function useToraStore(): ToraStore {
     upsertNote,
     deleteNote,
     updateSettings,
+    saveGeminiApiKey,
+    clearGeminiApiKey,
     toggleTheme,
     exportBackupJson,
     importBackupJson,
