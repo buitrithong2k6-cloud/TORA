@@ -1,6 +1,6 @@
 # SPEC.md — Đặc tả sản phẩm TORA
 
-> **Trạng thái hiện tại:** Đã chốt đặc tả MVP sau phiên `/grill-me` và đồng bộ hệ thiết kế Google Stitch (**Warm Paper × Warm Amber × Espresso Charcoal**). Đã dựng tầng Theme & Khung giao diện nền tảng (Bước 1 code); sẵn sàng bước tiếp theo triển khai dữ liệu Local-first và màn hình chức năng.
+> **Trạng thái hiện tại:** Đã hoàn thiện toàn bộ tính năng MVP theo đặc tả (**Warm Paper × Warm Amber × Espresso Charcoal**): dữ liệu Local-first IndexedDB, Thư viện 2 cấp, Nạp/Sửa/Xóa đề, Pre-Start & Làm bài (`practice`/`exam`), AI Drawer `z-[800]`, Tra thuật ngữ Y khoa `z-[900]`, Tổng kết bài học và Kho Ghi chú xuất Word/Markdown.
 
 ---
 
@@ -292,12 +292,12 @@ export interface UserSettings {
 
 ## 7. Tiêu chí nghiệm thu (Acceptance Criteria)
 
-- [ ] Trang chủ hiển thị đúng cây thư mục 2 cấp, Empty State có CTA khi chưa có bài, xóa thư mục bảo toàn 100% bài tập.
-- [ ] Nạp JSON thành công luôn tạo bài mới độc lập; JSON sai báo lỗi rõ; có nút **Copy Prompt mẫu cho Gemini**.
-- [ ] Chọn chế độ **Luyện tập nhanh / Thi thử** + **Xáo trộn** thực hiện trước khi vào bài; hỗ trợ tiếp tục bài làm dở.
-- [ ] Trong khi làm câu hỏi, tuyệt đối không lộ tên mục giáo trình (`section`); sau khi chọn đáp án hiện đúng/sai + giải thích + nhãn mục giáo trình + nút Lưu câu / Ghi chú (thêm-sửa-xóa) / Hỏi AI.
-- [ ] Giao diện bài làm hiển thị thanh tiến độ `%`, bảng ký hiệu số câu, chỉ số Tổng / Đúng / Sai / Đã lưu của riêng bài đó và tác vụ Làm lại câu sai / Làm lại tất cả (giữ nguyên Ghi chú & Câu đã lưu).
-- [ ] Bôi đen thuật ngữ Y khoa (kể cả trong AI Drawer `z-[800]`) mở được `TermLookupPopover` (`z-[900]`) và thêm được vào Ghi chú câu đó.
-- [ ] Cuối bài hiển thị trạng thái Đạt (`≥ 80%`), bảng phân tích từng `section` gắn nhãn mục yếu (`< 70%`) chạy offline, cùng phần AI nhận xét chi tiết (hoặc Copy Prompt khi chưa có key).
-- [ ] Trung tâm Ghi chú hỗ trợ chỉnh sửa, xóa có xác nhận và xuất file Word (`.doc`) mở đúng tiếng Việt.
-- [ ] Toàn bộ 5 trạng thái UX, Light/Dark mode (`--tora-*`), `44×44px`, `150ms`, `h-[100dvh]` đạt chuẩn [DESIGN.md](./DESIGN.md) và vượt sạch 3 cổng `npx tsc --noEmit && npm test && npm run build`.
+- [x] Trang chủ hiển thị đúng cây thư mục 2 cấp, Empty State có CTA khi chưa có bài, xóa thư mục bảo toàn 100% bài tập.
+- [x] Nạp JSON thành công luôn tạo bài mới độc lập; JSON sai báo lỗi rõ; có nút **Copy Prompt mẫu cho Gemini**.
+- [x] Chọn chế độ **Luyện tập nhanh / Thi thử** + **Xáo trộn** thực hiện trước khi vào bài; hỗ trợ tiếp tục bài làm dở.
+- [x] Trong khi làm câu hỏi, tuyệt đối không lộ tên mục giáo trình (`section`); sau khi chọn đáp án hiện đúng/sai + giải thích + nhãn mục giáo trình + nút Lưu câu / Ghi chú (thêm-sửa-xóa) / Hỏi AI.
+- [x] Giao diện bài làm hiển thị thanh tiến độ `%`, bảng ký hiệu số câu, chỉ số Tổng / Đúng / Sai / Đã lưu của riêng bài đó và tác vụ Làm lại câu sai / Làm lại tất cả (giữ nguyên Ghi chú & Câu đã lưu).
+- [x] Bôi đen thuật ngữ Y khoa (kể cả trong AI Drawer `z-[800]`) mở được `TermLookupPopover` (`z-[900]`) và thêm được vào Ghi chú câu đó.
+- [x] Cuối bài hiển thị trạng thái Đạt (`≥ 80%`), bảng phân tích từng `section` gắn nhãn mục yếu (`< 70%`) chạy offline, cùng phần AI nhận xét chi tiết (hoặc Copy Prompt khi chưa có key).
+- [x] Trung tâm Ghi chú hỗ trợ chỉnh sửa, xóa có xác nhận và xuất file Word (`.doc`) mở đúng tiếng Việt.
+- [x] Toàn bộ 5 trạng thái UX, Light/Dark mode (`--tora-*`), `44×44px`, `150ms`, `h-[100dvh]` đạt chuẩn [DESIGN.md](./DESIGN.md) và vượt sạch 3 cổng `npx tsc --noEmit && npm test && npm run build`.

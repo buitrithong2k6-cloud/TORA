@@ -4,12 +4,21 @@ Mọi cột mốc phát triển và lịch sử task cũ của dự án TORA đ�
 
 ## [Unreleased]
 
+### Added
+- Màn hình Tổng kết cuối bài (`LessonSummaryView`): đánh giá Đạt/Chưa đạt theo ngưỡng tùy chỉnh, bảng phân tích từng `section` gắn nhãn *Cần ôn tập ưu tiên*, nhận xét AI (`deep`) kèm nút Copy Prompt và Làm lại câu sai / Làm lại tất cả.
+- Trung tâm Ghi chú (`NotesHubView`): tìm kiếm bất biến, lọc theo Môn học / Bài học, sửa/xóa ghi chú có xác nhận và xuất file Word (`.doc` UTF-8) hoặc Markdown (`.md`).
+- Trợ lý học tập theo câu: `AiDrawer` (`z-[800]`, `createPortal`, không `role="dialog"`, không lưu lịch sử chat), `TermLookupPopover` (`z-[900]`, nút nổi `Tra thuật ngữ` cho iPad/Safari) và `QuestionNotePanel` (thêm/sửa/xóa có xác nhận).
+- Màn hình Pre-Start (`PreStartSheet`) và Màn hình Làm bài (`QuizReadingView` + `QuestionGridSheet` `z-[700]`): hỗ trợ Luyện tập nhanh & Thi thử có đồng hồ đếm ngược tự nộp, ẩn `section` trước khi trả lời, lưới ký hiệu số câu, phím tắt bàn phím (`A–E`/`1–5`, `←`/`→`, `S`) và lưu nháp tự động.
+- Trang chủ Thư viện 2 cấp (`HomeLibraryView`), Sửa/Xóa bài học (`EditLessonModal` giữ nguyên `question.id`), Bài mẫu Y khoa (*Nội khoa — Tim mạch*), Nạp JSON (`ImportLessonModal` cho chọn thư mục hoặc gõ môn mới tại chỗ + Copy Prompt mẫu Gemini) và Cài đặt / Sao lưu (`SettingsView` + Backup JSON).
+- Cổng AI duy nhất `src/lib/geminiClient.ts` (`callGeminiWithFallback`, `resolveGeminiApiKey`, phân tầng `fast`/`advanced`/`deep`, lọc model, `401/403` fast-fail, fallback) kèm unit test `src/__tests__/geminiClient.test.ts`.
+- Lớp Domain Types (`src/types/`), IndexedDB Storage Adapter (`src/lib/storage.ts` bọc `try/catch` + fallback bộ nhớ tạm + xóa thư mục bảo toàn 100% bài học), JSON Lesson Parser (`src/lib/lessonParser.ts`), Prompt Generator, Thống kê & Xuất file kèm unit tests (`storage.test.ts`, `lessonParser.test.ts`, `quizStats.test.ts`).
+
 ### Changed
 - Đồng bộ toàn bộ hệ thiết kế [DESIGN.md](./DESIGN.md) theo gói xuất từ Google Stitch: chuyển Light Mode sang **Warm Paper (`#FAF8F5` / `#FFFFFF` / `#F3EFEA`)**, màu nhấn chính **Warm Amber (`#D97706`)**, và Dark Mode **Espresso Charcoal (`#141311` / `#1E1C19` / `#26231F`, chữ `#F4F2EC`, đúng `#63D99F`, sai `#F48C94`)**.
-- Cập nhật [SPEC.md](./SPEC.md) hoàn chỉnh sau 3 đợt `/grill-me` và khớp bảng màu Warm Amber / Espresso Charcoal.
+- Cập nhật [SPEC.md](./SPEC.md) hoàn chỉnh sau phiên `/grill-me` (bổ sung bài mẫu Y khoa, sửa/xóa bài học, tạo môn mới tại chỗ khi nạp JSON, nút nổi Tra thuật ngữ iPad/Safari và cấu trúc xuất Word).
 
-### Added
+### Added (Nền móng)
 - Tầng Theme Local-first (`src/lib/theme.ts`, `src/hooks/useTheme.ts`, anti-FOUC init trong `index.html`) hỗ trợ chuyển mượt Light / Dark Mode với `localStorage` bọc `try/catch` (an toàn cho Safari Private Mode), kèm unit test `src/__tests__/theme.test.ts`.
 - Khung giao diện điều hướng nền tảng chuẩn Safari iPadOS (`h-[100dvh]`, vùng chạm tối thiểu `44×44px`, safe-area cục bộ trên thanh điều hướng dưới): `AppShell`, `TopAppBar`, `BottomNavBar`.
-- Bộ UI component dùng chung tuân thủ 5 trạng thái UX và token `--tora-*`: `Icon`, `Button`, `Card`, `Badge`, `EmptyState`, `SkeletonCard`, `ErrorBanner`, `ConfirmModal`, `BottomSheet`.
+- Bộ UI component dùng chung tuân thủ 5 trạng thái UX và token `--tora-*`: `Icon`, `Button`, `Card`, `Badge`, `EmptyState`, `SkeletonCard`, `ErrorBanner`, `ConfirmModal`, `BottomSheet`, `Modal`.
 - Khởi tạo khung dự án **TORA** với Vite, React, TypeScript, Tailwind CSS và Vitest (`dev`, `build`, `test`, `typecheck`), tài liệu `AGENTS.md`, `DESIGN.md`, `SPEC.md`, `TASKS.md` và 3 Workspace Skills trong `.agents/skills/`.
