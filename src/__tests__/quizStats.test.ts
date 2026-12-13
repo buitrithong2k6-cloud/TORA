@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildNotesMarkdown, buildNotesWordHtml } from '../lib/exportNotes.ts'
 import {
+  buildRedoWrongAttempt,
   computeLessonAttemptStats,
   computeSectionBreakdown,
   formatDurationClock,
@@ -111,5 +112,37 @@ describe('quizStats & exportNotes', () => {
     expect(doc).toContain('<meta charset="utf-8" />')
     expect(doc).toContain('Tim mạch')
     expect(doc).toContain('Nhớ phân biệt với nút AV (40-60)')
+  })
+
+  it('clears only wrong answers on redo-wrong while keeping correct and unanswered questions', () => {
+    const attempt: Attempt = {
+      id: 'a-redo',
+      lessonId: 'l-1',
+      mode: 'practice',
+      scope: 'all',
+      shuffled: false,
+      questionIds: ['q-1', 'q-2', 'q-3', 'q-4'],
+      answers: {
+        'q-1': { questionId: 'q-1', selectedKey: 'A', isCorrect: true, answeredAt: 10 },
+        'q-2': { questionId: 'q-2', selectedKey: 'A', isCorrect: false, answeredAt: 20 },
+      },
+      timeLimitSeconds: null,
+      elapsedSeconds: 30,
+      status: 'in_progress',
+      completedAt: null,
+      createdAt: 1,
+      updatedAt: 20,
+    }
+
+    const res = buildRedoWrongAttempt(attempt, 999)
+    expect(res).not.toBeNull()
+    if (!res) return
+    expect(res.firstWrongIndex).toBe(1)
+    expect(res.updatedAttempt.questionIds).toEqual(['q-1', 'q-2', 'q-3', 'q-4'])
+    expect(Object.keys(res.updatedAttempt.answers)).toEqual(['q-1'])
+    expect(res.updatedAttempt.status).toBe('in_progress')
+    expect(res.updatedAttempt.updatedAt).toBe(999)
+    // Original attempt must not be mutated
+    expect(Object.keys(attempt.answers)).toEqual(['q-1', 'q-2'])
   })
 })

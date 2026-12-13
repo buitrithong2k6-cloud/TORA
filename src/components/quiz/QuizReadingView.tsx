@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createId } from '../../lib/id.ts'
 import {
+  buildRedoWrongAttempt,
   computeLessonAttemptStats,
   formatDurationClock,
 } from '../../lib/quizStats.ts'
@@ -180,33 +181,13 @@ export function QuizReadingView({
   )
 
   const handleRedoWrong = useCallback(() => {
-    const wrongIds = attempt.questionIds.filter((qId) => {
-      const ans = attempt.answers[qId]
-      return ans && !ans.isCorrect
-    })
-    if (wrongIds.length === 0) return
-    const now = Date.now()
-    const nextAttempt: Attempt = {
-      id: createId('attempt'),
-      lessonId: lesson.id,
-      mode: attempt.mode,
-      scope: 'wrong',
-      shuffled: false,
-      questionIds: wrongIds,
-      answers: {},
-      timeLimitSeconds:
-        attempt.mode === 'exam' && attempt.timeLimitSeconds !== null
-          ? wrongIds.length * 60
-          : null,
-      elapsedSeconds: 0,
-      status: 'in_progress',
-      completedAt: null,
-      createdAt: now,
-      updatedAt: now,
+    const result = buildRedoWrongAttempt(attemptRef.current)
+    if (!result) return
+    onUpdateAttempt(result.updatedAttempt)
+    if (result.firstWrongIndex >= 0) {
+      setCurrentIndex(result.firstWrongIndex)
     }
-    setCurrentIndex(0)
-    onStartFreshAttempt(nextAttempt)
-  }, [attempt, lesson.id, onStartFreshAttempt])
+  }, [onUpdateAttempt])
 
   const startRedoAll = useCallback(() => {
     const allIds = lesson.questions.map((q) => q.id)
@@ -600,23 +581,45 @@ export function QuizReadingView({
               onSelectIndex={setCurrentIndex}
             />
           </Card>
+        </div>
+      </main>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 pb-2">
+      <footer className="shrink-0 z-40 border-t border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface)]/95 backdrop-blur-md tora-safe-bottom">
+        <div className="max-w-[760px] mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={safeIndex === 0}
+            leftIcon={<Icon name="chevron-left" size={18} />}
+            onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
+            className="shrink-0"
+          >
+            <span className="hidden xs:inline sm:inline">Câu trước</span>
+            <span className="xs:hidden sm:hidden">Trước</span>
+          </Button>
+
+          <div className="flex items-center justify-center gap-1.5 shrink-0">
             {revealResult && stats.wrong > 0 ? (
               <Button
-                variant="secondary"
-                size="md"
-                leftIcon={<Icon name="refresh" size={16} />}
+                variant="danger"
+                size="icon"
+                aria-label={`Làm lại câu sai (${stats.wrong})`}
+                title={`Làm lại câu sai (${stats.wrong})`}
                 onClick={handleRedoWrong}
+                className="relative"
               >
-                Làm lại câu sai ({stats.wrong})
+                <Icon name="x-circle" size={18} />
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--tora-status-wrong-fg)] text-[var(--tora-status-wrong-on)] text-[11px] font-bold tora-mono flex items-center justify-center leading-none">
+                  {stats.wrong}
+                </span>
               </Button>
             ) : null}
 
             <Button
-              variant="ghost"
-              size="md"
-              leftIcon={<Icon name="refresh" size={16} />}
+              variant="secondary"
+              size="icon"
+              aria-label="Làm lại tất cả"
+              title="Làm lại tất cả"
               onClick={() => {
                 if (stats.answered > 0 && attempt.status === 'in_progress') {
                   setConfirmRedoAllOpen(true)
@@ -625,23 +628,9 @@ export function QuizReadingView({
                 }
               }}
             >
-              Làm lại tất cả
+              <Icon name="refresh" size={18} />
             </Button>
           </div>
-        </div>
-      </main>
-
-      <footer className="shrink-0 z-40 border-t border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface)]/95 backdrop-blur-md tora-safe-bottom">
-        <div className="max-w-[760px] mx-auto px-4 py-2.5 flex items-center justify-between gap-2.5">
-          <Button
-            variant="secondary"
-            size="md"
-            disabled={safeIndex === 0}
-            leftIcon={<Icon name="chevron-left" size={18} />}
-            onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-          >
-            Câu trước
-          </Button>
 
           {safeIndex < attempt.questionIds.length - 1 ? (
             <Button
@@ -653,11 +642,13 @@ export function QuizReadingView({
                   Math.min(attempt.questionIds.length - 1, prev + 1),
                 )
               }
+              className="shrink-0"
             >
-              Câu tiếp
+              <span className="hidden xs:inline sm:inline">Câu tiếp</span>
+              <span className="xs:hidden sm:hidden">Tiếp</span>
             </Button>
           ) : attempt.status === 'completed' ? (
-            <Button variant="primary" size="md" onClick={handleFinishAttempt}>
+            <Button variant="primary" size="md" onClick={handleFinishAttempt} className="shrink-0">
               Xem tổng kết
             </Button>
           ) : (
@@ -671,8 +662,16 @@ export function QuizReadingView({
                   handleFinishAttempt()
                 }
               }}
+              className="shrink-0"
             >
-              {attempt.mode === 'exam' ? 'Nộp bài' : 'Hoàn thành & Tổng kết'}
+              {attempt.mode === 'exam' ? (
+                'Nộp bài'
+              ) : (
+                <>
+                  <span className="sm:hidden">Tổng kết</span>
+                  <span className="hidden sm:inline">Hoàn thành & Tổng kết</span>
+                </>
+              )}
             </Button>
           )}
         </div>

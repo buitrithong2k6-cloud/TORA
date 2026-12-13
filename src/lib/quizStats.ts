@@ -148,3 +148,39 @@ export function formatDurationClock(totalSeconds: number): string {
   }
   return `${pad(minutes)}:${pad(seconds)}`
 }
+
+export function buildRedoWrongAttempt(
+  attempt: Attempt,
+  now = Date.now(),
+): { updatedAttempt: Attempt; firstWrongIndex: number } | null {
+  const wrongIds = attempt.questionIds.filter((qId) => {
+    const ans = attempt.answers[qId]
+    return Boolean(ans && !ans.isCorrect)
+  })
+  if (wrongIds.length === 0) {
+    return null
+  }
+
+  const wrongSet = new Set(wrongIds)
+  const nextAnswers: Attempt['answers'] = {}
+  for (const [qId, ans] of Object.entries(attempt.answers)) {
+    if (!wrongSet.has(qId)) {
+      nextAnswers[qId] = ans
+    }
+  }
+
+  const firstWrongIndex = attempt.questionIds.findIndex((qId) =>
+    wrongSet.has(qId),
+  )
+
+  return {
+    firstWrongIndex,
+    updatedAttempt: {
+      ...attempt,
+      answers: nextAnswers,
+      status: 'in_progress',
+      completedAt: null,
+      updatedAt: now,
+    },
+  }
+}
