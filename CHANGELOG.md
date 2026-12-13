@@ -7,12 +7,14 @@ Mọi cột mốc phát triển và lịch sử task cũ của dự án TORA đ�
 ### Fixed
 - Sửa lỗi hiển thị Markdown thô (`###`, `|---|`, `**...**`, `* **...**`) trong Ghi chú câu hỏi (`QuestionNotePanel`), Kho Ghi chú (`NotesHubView`) và file xuất Word `.doc` (`exportNotes.ts`) bằng [`RichAiText`](./src/components/ui/RichAiText.tsx) và parser Markdown/LaTeX.
 - Sửa lỗi hiển thị Markdown thô (bảng `|...|`, `**in đậm**`, `*in nghiêng*`, trích dẫn `>`, danh sách) và mã LaTeX/HTML entity (`$\rightarrow$`, `\ge`, `\le`, `&gt;`, `&lt;`, `Ca^{2+}`, `H_2O`...) trong phản hồi AI tại `AiDrawer`, `TermLookupPopover` và `LessonSummaryView` bằng [`normalizeAiText`](./src/lib/aiFormat.ts) và [`RichAiText`](./src/components/ui/RichAiText.tsx).
+- Cố định cụm nút ký hiệu *Làm lại câu sai* & *Làm lại tất cả* ở thanh điều hướng dưới cùng của màn hình làm bài (giữa *Câu trước* và *Câu tiếp*) và sửa logic `buildRedoWrongAttempt` để giữ nguyên câu đã đúng cùng các câu chưa làm.
 
 ### Changed
 - Chuyển `AiDrawer` (Hỏi AI theo câu hỏi) sang mặc định dùng tier `fast` (`gemini-3.1-flash-lite` → `gemini-3.5-flash-lite`, ~1–2s, 15 RPM / 500 RPD mỗi model) và cập nhật [SPEC.md](./SPEC.md); nâng cấp cơ chế dò `ListModels` (cache 5 phút), bỏ qua `404` tức thì và nhảy thẳng sang `flash-lite` khi model nặng quá giờ.
 - Nâng cấp lõi gọi AI [geminiClient.ts](./src/lib/geminiClient.ts) theo chuẩn Client-side BYOK từ `NEWone`: gọi REST API qua `?key=...` (tránh CORS preflight header), tách khóa lưu riêng `tora_gemini_api_key` kèm lọc ký tự ẩn `/[^\x21-\x7E]/g`, áp dụng chuỗi `TIER_MODEL_KEYWORDS` (`fast`/`advanced`/`deep`), tổng deadline (`15s/30s/35s`), nghỉ `500ms` khi failover, bổ sung `GeminiClientError`, `cleanGeminiJsonText`, `callGeminiJson<T>` và hiển thị `model · latencyMs` trên các màn hình AI.
 
 ### Added
+- Workflow CI/CD GitHub Actions (`.github/workflows/deploy.yml`) tự động chạy 3 cổng kiểm thử (`tsc`, `vitest`, `vite build`) và triển khai ứng dụng tĩnh lên GitHub Pages khi cập nhật nhánh `main`.
 - Màn hình Tổng kết cuối bài (`LessonSummaryView`): đánh giá Đạt/Chưa đạt theo ngưỡng tùy chỉnh, bảng phân tích từng `section` gắn nhãn *Cần ôn tập ưu tiên*, nhận xét AI (`deep`) kèm nút Copy Prompt và Làm lại câu sai / Làm lại tất cả.
 - Trung tâm Ghi chú (`NotesHubView`): tìm kiếm bất biến, lọc theo Môn học / Bài học, sửa/xóa ghi chú có xác nhận và xuất file Word (`.doc` UTF-8) hoặc Markdown (`.md`).
 - Trợ lý học tập theo câu: `AiDrawer` (`z-[800]`, `createPortal`, không `role="dialog"`, không lưu lịch sử chat), `TermLookupPopover` (`z-[900]`, nút nổi `Tra thuật ngữ` cho iPad/Safari) và `QuestionNotePanel` (thêm/sửa/xóa có xác nhận).

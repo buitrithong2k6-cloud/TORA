@@ -75,7 +75,7 @@
      - Thanh tiến độ hoàn thành (`%` số câu đã làm).
      - Danh sách **ký hiệu số câu** (chỉ số thứ tự + chấm/màu trạng thái: chưa làm, đúng, sai, đã lưu — không hiển thị nguyên nội dung câu; trên mobile đóng/mở gọn bằng Bottom Sheet `z-[700]`, vùng chạm `>= 44×44px`).
      - Chỉ số tức thời của bài: **Tổng số câu**, **Số câu đúng**, **Số câu sai**, **Số câu đã lưu**.
-     - Tác vụ nhanh: **Làm lại câu sai**, **Làm lại tất cả** (khởi tạo lượt làm mới, **giữ nguyên 100% Ghi chú và Câu đã lưu**).
+     - Tác vụ nhanh cố định ở thanh dưới cùng (giữa *Câu trước* và *Câu tiếp*): **Làm lại câu sai** (xóa lựa chọn các câu sai để làm lại ngay, giữ nguyên câu đúng và câu chưa làm) và **Làm lại tất cả** (khởi tạo lượt làm mới; cả hai đều **giữ nguyên 100% Ghi chú và Câu đã lưu**).
    - **Phím tắt Desktop:** `A/B/C/D` hoặc `1–4` chọn đáp án, `← / →` chuyển câu, `S` lưu/bỏ lưu câu (tự vô hiệu khi con trỏ nằm trong `<input>` / `<textarea>`).
    - **Lưu nháp tự động:** Ghi nhận trạng thái ngay sau mỗi câu đã chọn.
 
@@ -275,6 +275,7 @@ export interface UserSettings {
   - Popover tra thuật ngữ Y khoa (`TermLookupPopover`): `z-[900]`
   - Modal hệ thống (Xác nhận xóa, Cài đặt, Import): `z-[1000]`
 - **Cho phép bôi đen trong AI Drawer:** `AiDrawer` render qua `createPortal`, **không gắn `role="dialog"`** để tránh chặn sự kiện bôi đen/tra từ toàn cục của `TermLookupPopover`.
+- **Hiển thị Markdown & ký hiệu Y khoa sạch (`RichAiText`):** Mọi nội dung AI trả về và Ghi chú đã lưu (`AiDrawer`, `TermLookupPopover`, `LessonSummaryView`, `QuestionNotePanel`, `NotesHubView`, xuất Word `.doc`) đều đi qua bộ chuẩn hóa LaTeX/HTML entity (`aiFormat.ts`) và render bảng, trích dẫn, danh sách, chữ đậm/nghiêng, chỉ số trên/dưới rõ ràng.
 
 ---
 
