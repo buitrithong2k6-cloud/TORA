@@ -31,6 +31,12 @@ export type IconName =
   | 'bolt'
   | 'shuffle'
   | 'grid'
+  | 'download'
+  | 'eye'
+  | 'eye-off'
+  | 'folder-plus'
+  | 'arrow-left'
+  | 'arrow-right'
 
 export interface IconProps {
   name: IconName
@@ -173,6 +179,33 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
       <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
     </>
   ),
+  download: (
+    <>
+      <path d="M12 4v12m0 0-4-4m4 4 4-4" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  'eye-off': (
+    <>
+      <path d="M10.6 6.2A10.7 10.7 0 0 1 12 6c6.5 0 10 6 10 6a16.8 16.8 0 0 1-3.3 4.2" />
+      <path d="M6.6 7.5A17 17 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.8" />
+      <path d="M3 3l18 18" />
+    </>
+  ),
+  'folder-plus': (
+    <>
+      <path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+      <path d="M12 11v4m-2-2h4" />
+    </>
+  ),
+  'arrow-left': <path d="M19 12H5m0 0 6 6m-6-6 6-6" />,
+  'arrow-right': <path d="M5 12h14m0 0-6 6m6-6-6-6" />,
 }
 
 export function Icon({ name, size = 20, className = '', filled = false }: IconProps) {

@@ -1,72 +1,68 @@
 import { useState } from 'react'
 import { AppShell, type AppTab } from './components/layout/index.ts'
-import {
-  Badge,
-  BottomSheet,
-  Button,
-  Card,
-  EmptyState,
-  ErrorBanner,
-  Icon,
-} from './components/ui/index.ts'
-import { useTheme } from './hooks/useTheme.ts'
+import { HomeLibraryView } from './components/library/HomeLibraryView.tsx'
+import { ImportLessonModal } from './components/library/ImportLessonModal.tsx'
+import { SettingsView } from './components/settings/SettingsView.tsx'
+import { Badge, Button, EmptyState, ErrorBanner, Icon } from './components/ui/index.ts'
+import { useToraStore } from './hooks/useToraStore.ts'
+import type { Lesson } from './types/index.ts'
 
 export function App() {
-  const { theme, isDark, setTheme, toggleTheme, storageWarning } = useTheme()
+  const store = useToraStore()
   const [activeTab, setActiveTab] = useState<AppTab>('library')
-  const [importSheetOpen, setImportSheetOpen] = useState<boolean>(false)
+  const [importModalOpen, setImportModalOpen] = useState<boolean>(false)
+  const [importDefaultFolderId, setImportDefaultFolderId] = useState<string | null>(null)
   const [dismissStorageBanner, setDismissStorageBanner] = useState<boolean>(false)
+  const [selectedPreStartLesson, setSelectedPreStartLesson] = useState<Lesson | null>(null)
+
+  const openImport = (folderId: string | null = null) => {
+    setImportDefaultFolderId(folderId)
+    setImportModalOpen(true)
+  }
 
   return (
     <AppShell
       activeTab={activeTab}
       onTabChange={setActiveTab}
-      theme={theme}
-      onToggleTheme={toggleTheme}
-      onImportClick={() => setImportSheetOpen(true)}
+      theme={store.settings.theme}
+      onToggleTheme={store.toggleTheme}
+      onImportClick={() => openImport(null)}
     >
-      {storageWarning && !dismissStorageBanner ? (
+      {store.storageWarning && !dismissStorageBanner ? (
         <ErrorBanner
-          title="Trình duyệt đang hạn chế bộ nhớ cục bộ"
-          message="Cài đặt giao diện vẫn hoạt động trong phiên hiện tại nhưng không thể lưu lâu dài (VD: Safari Private Mode)."
+          title="Lưu ý về bộ nhớ cục bộ"
+          message={store.storageWarning}
           onDismiss={() => setDismissStorageBanner(true)}
         />
       ) : null}
 
-      {activeTab === 'library' ? (
-        <section className="space-y-5" aria-label="Thư viện môn học">
-          <h1 className="text-[26px] sm:text-[32px] leading-[34px] sm:leading-[40px] font-bold tracking-[-0.02em] text-[var(--tora-text-primary)]">
-            Thư viện môn học
-          </h1>
+      {selectedPreStartLesson ? (
+        <ErrorBanner
+          title={`Đã chọn bài: ${selectedPreStartLesson.title}`}
+          message="Màn hình Pre-Start và làm bài sẽ được kết nối ngay ở bước tiếp theo."
+          onDismiss={() => setSelectedPreStartLesson(null)}
+        />
+      ) : null}
 
-          <EmptyState
-            icon="upload"
-            title="Chưa có bộ câu hỏi nào"
-            description="Nạp file JSON được tạo từ NotebookLM + Gemini để bắt đầu luyện tập, ghi chú thuật ngữ Y khoa và xem phân tích điểm yếu theo chuyên mục."
-            actions={
-              <>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  leftIcon={<Icon name="upload" size={18} />}
-                  onClick={() => setImportSheetOpen(true)}
-                >
-                  Nạp file JSON
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  fullWidth
-                  leftIcon={<Icon name="copy" size={18} />}
-                  onClick={() => setImportSheetOpen(true)}
-                >
-                  Copy Prompt mẫu cho Gemini
-                </Button>
-              </>
-            }
-          />
-        </section>
+      {activeTab === 'library' ? (
+        <HomeLibraryView
+          folders={store.snapshot.folders}
+          lessons={store.snapshot.lessons}
+          attempts={store.snapshot.attempts}
+          loading={store.loading}
+          loadError={store.loadError}
+          onRetryLoad={store.retryLoad}
+          onOpenImport={openImport}
+          onSeedSample={() => {
+            store.seedSampleMedicalLesson()
+          }}
+          onCreateFolder={store.createFolder}
+          onRenameFolder={store.renameFolder}
+          onDeleteFolder={store.deleteFolderSafe}
+          onUpdateLesson={store.updateLesson}
+          onDeleteLesson={store.deleteLessonCascade}
+          onOpenPreStart={setSelectedPreStartLesson}
+        />
       ) : null}
 
       {activeTab === 'notes' ? (
@@ -76,7 +72,7 @@ export function App() {
               Kho Ghi chú
             </h1>
             <Badge tone="neutral" mono>
-              0 ghi chú
+              {store.snapshot.notes.length} ghi chú
             </Badge>
           </div>
 
@@ -99,95 +95,22 @@ export function App() {
       ) : null}
 
       {activeTab === 'settings' ? (
-        <section className="space-y-5 max-w-2xl" aria-label="Cài đặt">
-          <h1 className="text-[26px] sm:text-[32px] leading-[34px] sm:leading-[40px] font-bold tracking-[-0.02em] text-[var(--tora-text-primary)]">
-            Cài đặt
-          </h1>
-
-          <Card radius="bento" className="space-y-4">
-            <div>
-              <h2 className="text-[18px] leading-[26px] font-semibold text-[var(--tora-text-primary)]">
-                Giao diện đọc bài
-              </h2>
-              <p className="text-[14px] leading-[22px] text-[var(--tora-text-secondary)]">
-                Chọn chế độ Giấy ấm ban ngày hoặc Espresso Charcoal dịu mắt ban đêm.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setTheme('light')}
-                aria-pressed={!isDark}
-                className={`tora-tap tora-focus min-h-[72px] p-4 rounded-[var(--tora-radius-option)] text-left flex items-center justify-between gap-3 cursor-pointer border-2 ${
-                  !isDark
-                    ? 'border-[var(--tora-accent-primary)] bg-[var(--tora-accent-soft-bg)]'
-                    : 'border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] hover:bg-[var(--tora-bg-surface-hover)]'
-                }`}
-              >
-                <div className="space-y-0.5">
-                  <div className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
-                    Giấy ấm (Sáng)
-                  </div>
-                  <div className="text-[12px] text-[var(--tora-text-secondary)]">
-                    Dịu mắt ban ngày
-                  </div>
-                </div>
-                <Icon
-                  name="sun"
-                  size={22}
-                  className={!isDark ? 'text-[var(--tora-accent-fg)]' : 'text-[var(--tora-text-secondary)]'}
-                />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTheme('dark')}
-                aria-pressed={isDark}
-                className={`tora-tap tora-focus min-h-[72px] p-4 rounded-[var(--tora-radius-option)] text-left flex items-center justify-between gap-3 cursor-pointer border-2 ${
-                  isDark
-                    ? 'border-[var(--tora-accent-primary)] bg-[var(--tora-accent-soft-bg)]'
-                    : 'border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] hover:bg-[var(--tora-bg-surface-hover)]'
-                }`}
-              >
-                <div className="space-y-0.5">
-                  <div className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
-                    Espresso Charcoal (Tối)
-                  </div>
-                  <div className="text-[12px] text-[var(--tora-text-secondary)]">
-                    Dịu mắt ban đêm
-                  </div>
-                </div>
-                <Icon
-                  name="moon"
-                  size={22}
-                  className={isDark ? 'text-[var(--tora-accent-fg)]' : 'text-[var(--tora-text-secondary)]'}
-                />
-              </button>
-            </div>
-          </Card>
-        </section>
+        <SettingsView
+          settings={store.settings}
+          onUpdateSettings={store.updateSettings}
+          onExportBackup={store.exportBackupJson}
+          onImportBackup={store.importBackupJson}
+        />
       ) : null}
 
-      <BottomSheet
-        open={importSheetOpen}
-        title="Nạp bộ câu hỏi JSON"
-        onClose={() => setImportSheetOpen(false)}
-        footer={
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            onClick={() => setImportSheetOpen(false)}
-          >
-            Đóng
-          </Button>
-        }
-      >
-        <p className="text-[14px] leading-[22px] text-[var(--tora-text-secondary)]">
-          Chức năng chọn tệp JSON và dán nội dung đề thi đang được hoàn thiện.
-        </p>
-      </BottomSheet>
+      <ImportLessonModal
+        key={`${importModalOpen}-${importDefaultFolderId ?? 'none'}`}
+        open={importModalOpen}
+        folders={store.snapshot.folders}
+        defaultFolderId={importDefaultFolderId}
+        onClose={() => setImportModalOpen(false)}
+        onImport={store.importLesson}
+      />
     </AppShell>
   )
 }
