@@ -6,9 +6,9 @@ export const FAST_LOOKUP_TIMEOUT_MS = 10_000
 export const HEAVY_JSON_TIMEOUT_MS = 28_000
 
 export const TIER_TIMEOUT_MS: Record<AiTier, number> = {
-  fast: 10_000,
-  advanced: 16_000,
-  deep: 25_000,
+  fast: 12_000,
+  advanced: 22_000,
+  deep: 28_000,
 }
 
 export const TIER_MODEL_KEYWORDS: Record<AiTier, readonly string[]> = {
@@ -178,6 +178,127 @@ export function filterAllowedGeminiModels(models: readonly string[]): string[] {
   return result
 }
 
+export function rankModelsForTier(
+  availableModels: readonly string[],
+  tier: AiTier,
+): string[] {
+  const allowed = filterAllowedGeminiModels(availableModels)
+  if (allowed.length === 0) return []
+
+  const keywords = TIER_MODEL_KEYWORDS[tier]
+  const ordered: string[] = []
+  const used = new Set<string>()
+
+  for (const keyword of keywords) {
+    const kw = keyword.toLowerCase()
+    for (const modelId of allowed) {
+      if (!used.has(modelId) && modelId.includes(kw)) {
+        used.add(modelId)
+        ordered.push(modelId)
+      }
+    }
+  }
+
+  // Fallback sang các model flash hợp lệ còn lại, rồi tới các model text hợp lệ khác
+  for (const modelId of allowed) {
+    if (!used.has(modelId) && modelId.includes('flash')) {
+      used.add(modelId)
+      ordered.push(modelId)
+    }
+  }
+  for (const modelId of allowed) {
+    if (!used.has(modelId)) {
+      used.add(modelId)
+      ordered.push(modelId)
+    }
+  }
+
+  return ordered
+}
+
+interface DiscoveredModelsCacheEntry {
+  models: string[]
+  expiresAt: number
+}
+
+const DISCOVERY_CACHE_TTL_MS = 5 * 60_000
+const DISCOVERY_TIMEOUT_MS = 4_000
+const discoveredModelsCache = new Map<string, DiscoveredModelsCacheEntry>()
+
+export function clearDiscoveredModelsCache(): void {
+  discoveredModelsCache.clear()
+}
+
+interface GeminiListModelsResponse {
+  models?: Array<{
+    name?: string
+    supportedGenerationMethods?: string[]
+  }>
+}
+
+type DiscoveryResult =
+  | { ok: true; models: string[] }
+  | { ok: false; authStatus?: number }
+
+async function discoverAvailableModels(
+  apiKey: string,
+  fetchImpl: typeof fetch,
+): Promise<DiscoveryResult> {
+  const cached = discoveredModelsCache.get(apiKey)
+  if (cached && cached.expiresAt > Date.now()) {
+    return { ok: true, models: cached.models }
+  }
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT_MS)
+
+  try {
+    const response = await fetchImpl(
+      `${GEMINI_API_BASE}?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'GET',
+        signal: controller.signal,
+      },
+    )
+
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, authStatus: response.status }
+    }
+    if (!response.ok) {
+      return { ok: false }
+    }
+
+    const payload = (await response.json()) as GeminiListModelsResponse
+    if (!Array.isArray(payload.models)) {
+      return { ok: false }
+    }
+
+    const rawNames = payload.models
+      .filter(
+        (m) =>
+          typeof m.name === 'string' &&
+          (!Array.isArray(m.supportedGenerationMethods) ||
+            m.supportedGenerationMethods.includes('generateContent')),
+      )
+      .map((m) => m.name as string)
+
+    const allowed = filterAllowedGeminiModels(rawNames)
+    if (allowed.length === 0) {
+      return { ok: false }
+    }
+
+    discoveredModelsCache.set(apiKey, {
+      models: allowed,
+      expiresAt: Date.now() + DISCOVERY_CACHE_TTL_MS,
+    })
+    return { ok: true, models: allowed }
+  } catch {
+    return { ok: false }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export function cleanGeminiJsonText(rawText: string): string {
   return rawText
     .trim()
@@ -201,6 +322,7 @@ export interface CallGeminiOptions {
   responseMimeType?: 'text/plain' | 'application/json'
   temperature?: number
   modelsOverride?: readonly string[]
+  skipModelDiscovery?: boolean
   fetchImpl?: typeof fetch
   sleepImpl?: (ms: number) => Promise<void>
 }
@@ -258,8 +380,31 @@ export async function callGeminiWithFallback(
   }
 
   const tier: AiTier = options.tier ?? 'fast'
-  const candidateSource = options.modelsOverride ?? TIER_MODEL_KEYWORDS[tier]
-  const models = filterAllowedGeminiModels(candidateSource)
+  const fetchImpl = options.fetchImpl ?? fetch
+  const sleepImpl = options.sleepImpl ?? defaultSleep
+
+  let models: string[]
+  if (options.modelsOverride) {
+    models = filterAllowedGeminiModels(options.modelsOverride)
+  } else if (options.skipModelDiscovery) {
+    models = filterAllowedGeminiModels(TIER_MODEL_KEYWORDS[tier])
+  } else {
+    const discovered = await discoverAvailableModels(apiKey, fetchImpl)
+    if (!discovered.ok && discovered.authStatus) {
+      return {
+        ok: false,
+        code: 'AUTH_ERROR',
+        statusCode: discovered.authStatus,
+        retryable: false,
+        message:
+          'API Key không hợp lệ hoặc đã bị thu hồi (401/403). Vui lòng kiểm tra lại trong Cài đặt.',
+      }
+    }
+    models = discovered.ok
+      ? rankModelsForTier(discovered.models, tier)
+      : filterAllowedGeminiModels(TIER_MODEL_KEYWORDS[tier])
+  }
+
   if (models.length === 0) {
     return {
       ok: false,
@@ -272,8 +417,6 @@ export async function callGeminiWithFallback(
   const totalTimeoutMs = options.timeoutMs ?? TIER_TIMEOUT_MS[tier]
   const startedAt = Date.now()
   const deadline = startedAt + totalTimeoutMs
-  const fetchImpl = options.fetchImpl ?? fetch
-  const sleepImpl = options.sleepImpl ?? defaultSleep
 
   let lastFailure: {
     code: GeminiClientErrorCode
@@ -318,8 +461,13 @@ export async function callGeminiWithFallback(
       }
     }
 
+    const attemptTimeoutMs =
+      i < models.length - 1
+        ? Math.min(remainingMs, Math.max(8_000, Math.floor(remainingMs * 0.65)))
+        : remainingMs
+
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), remainingMs)
+    const timer = setTimeout(() => controller.abort(), attemptTimeoutMs)
 
     try {
       const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(
@@ -342,6 +490,15 @@ export async function callGeminiWithFallback(
           message:
             'API Key không hợp lệ hoặc đã bị thu hồi (401/403). Vui lòng kiểm tra lại trong Cài đặt.',
         }
+      }
+
+      if (response.status === 404) {
+        lastFailure = {
+          code: 'NETWORK_ERROR',
+          statusCode: 404,
+          message: `Model ${modelId} không tồn tại trên tài khoản này (404).`,
+        }
+        continue
       }
 
       if (response.status === 429) {

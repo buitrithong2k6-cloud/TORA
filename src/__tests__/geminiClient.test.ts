@@ -3,12 +3,14 @@ import {
   callGeminiJson,
   callGeminiWithFallback,
   cleanGeminiJsonText,
+  clearDiscoveredModelsCache,
   clearStoredGeminiApiKey,
   FAST_LOOKUP_TIMEOUT_MS,
   filterAllowedGeminiModels,
   GeminiClientError,
   getStoredGeminiApiKey,
   isAllowedGeminiModel,
+  rankModelsForTier,
   resolveGeminiApiKey,
   saveStoredGeminiApiKey,
   TIER_MODEL_KEYWORDS,
@@ -56,9 +58,9 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
     expect(TIER_MODEL_KEYWORDS.advanced[0]).toBe('gemini-3.8-flash')
     expect(TIER_MODEL_KEYWORDS.deep[0]).toBe('gemini-4-hydrogen')
     expect(FAST_LOOKUP_TIMEOUT_MS).toBe(10_000)
-    expect(TIER_TIMEOUT_MS.fast).toBe(10_000)
-    expect(TIER_TIMEOUT_MS.advanced).toBe(16_000)
-    expect(TIER_TIMEOUT_MS.deep).toBe(25_000)
+    expect(TIER_TIMEOUT_MS.fast).toBe(12_000)
+    expect(TIER_TIMEOUT_MS.advanced).toBe(22_000)
+    expect(TIER_TIMEOUT_MS.deep).toBe(28_000)
   })
 
   it('sanitizes invisible characters when storing/reading API key and handles storage errors safely', () => {
@@ -97,6 +99,66 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
     expect(result.code).toBe('MISSING_KEY')
   })
 
+  it('discovers real available models via ListModels and ranks them by tier keywords', async () => {
+    clearDiscoveredModelsCache()
+
+    const ranked = rankModelsForTier(
+      [
+        'models/gemini-2.5-flash',
+        'models/gemini-3.1-flash-lite-preview',
+        'models/gemini-2.0-flash',
+        'models/gemini-2.5-flash-image',
+      ],
+      'advanced',
+    )
+    expect(ranked).toEqual([
+      'gemini-3.1-flash-lite-preview',
+      'gemini-2.5-flash',
+    ])
+
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const urlStr = String(url)
+      if (!urlStr.includes(':generateContent')) {
+        return new Response(
+          JSON.stringify({
+            models: [
+              {
+                name: 'models/gemini-2.5-flash',
+                supportedGenerationMethods: ['generateContent'],
+              },
+              {
+                name: 'models/gemini-3.1-flash-lite-preview',
+                supportedGenerationMethods: ['generateContent'],
+              },
+            ],
+          }),
+          { status: 200 },
+        )
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            { content: { parts: [{ text: 'Khoảng PR bình thường 0.12-0.20s.' }] } },
+          ],
+        }),
+        { status: 200 },
+      )
+    })
+
+    const result = await callGeminiWithFallback({
+      tier: 'advanced',
+      prompt: 'Giải thích khoảng PR',
+      apiKey: 'AIza-DiscoveryKey',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      sleepImpl: async () => {},
+    })
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.model).toBe('gemini-3.1-flash-lite-preview')
+    expect(result.text).toContain('Khoảng PR')
+  })
+
   it('sends ?key= query param without x-goog-api-key header and fast-fails on 401/403', async () => {
     const fetchMock = vi.fn(
       async () =>
@@ -109,6 +171,7 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
       tier: 'fast',
       prompt: 'Giải thích nút xoang',
       apiKey: 'AIza-FakeKey',
+      skipModelDiscovery: true,
       fetchImpl: fetchMock as unknown as typeof fetch,
       sleepImpl: async () => {},
     })
@@ -126,12 +189,15 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
     expect(result.retryable).toBe(false)
   })
 
-  it('backs off and falls back to secondary model on 429 and reports latencyMs', async () => {
+  it('skips 404 immediately without sleep, backs off on 429, and falls back cleanly', async () => {
     let callCount = 0
     const sleepMock = vi.fn(async () => {})
     const fetchMock = vi.fn(async () => {
       callCount += 1
       if (callCount === 1) {
+        return new Response('not found', { status: 404 })
+      }
+      if (callCount === 2) {
         return new Response('rate limit', { status: 429 })
       }
       return new Response(
@@ -152,16 +218,18 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
       tier: 'fast',
       prompt: 'Giải thích nút xoang',
       apiKey: 'valid-looking-key',
+      skipModelDiscovery: true,
       fetchImpl: fetchMock as unknown as typeof fetch,
       sleepImpl: sleepMock,
     })
 
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(sleepMock).toHaveBeenCalledTimes(1)
     expect(sleepMock).toHaveBeenCalledWith(500)
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.model).toBe('gemini-3.5-flash-lite')
-    expect(result.usedModel).toBe('gemini-3.5-flash-lite')
+    expect(result.model).toBe('gemini-2.5-flash-lite')
+    expect(result.usedModel).toBe('gemini-2.5-flash-lite')
     expect(result.latencyMs).toBeGreaterThanOrEqual(0)
     expect(result.text).toContain('Nút xoang')
   })
@@ -189,6 +257,7 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
       tier: 'fast',
       prompt: 'return json',
       apiKey: 'key-1',
+      skipModelDiscovery: true,
       fetchImpl: fetchMock as unknown as typeof fetch,
       sleepImpl: async () => {},
     })
@@ -210,6 +279,7 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
         tier: 'fast',
         prompt: 'return json',
         apiKey: 'key-1',
+        skipModelDiscovery: true,
         fetchImpl: badJsonFetch as unknown as typeof fetch,
         sleepImpl: async () => {},
       }),
