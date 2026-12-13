@@ -1,6 +1,6 @@
 # SPEC.md — Đặc tả sản phẩm TORA
 
-> **Trạng thái hiện tại:** Đã chốt đặc tả MVP sau phiên `/grill-me` (3 đợt). **Chưa code màn hình React** — bước tiếp theo là thiết kế UI trên Google Stitch (nếu đã kết nối Stitch MCP) và chờ xác nhận giao diện trước khi lập trình.
+> **Trạng thái hiện tại:** Đã chốt đặc tả MVP sau phiên `/grill-me` và đồng bộ hệ thiết kế Google Stitch (**Warm Paper × Warm Amber × Espresso Charcoal**). Đã dựng tầng Theme & Khung giao diện nền tảng (Bước 1 code); sẵn sàng bước tiếp theo triển khai dữ liệu Local-first và màn hình chức năng.
 
 ---
 
@@ -14,7 +14,7 @@
   3. Dùng nút **"Copy Prompt mẫu cho Gemini"** trong TORA → gửi kèm tài liệu NotebookLM & câu hỏi cho **Gemini** để sinh tệp JSON chuẩn.
   4. Nạp tệp JSON vào **TORA** để luyện tập, ghi chú thuật ngữ Y khoa và nhận đánh giá điểm yếu theo từng phần giáo trình.
 - **Stack kỹ thuật:** React 19 + TypeScript (strict, `0 any`) + Vite + Tailwind CSS v4 + Vitest.
-- **Hệ thiết kế:** Tuân thủ toàn bộ token `--tora-*`, typography, chuẩn 60fps và 5 trạng thái UX trong [DESIGN.md](./DESIGN.md).
+- **Hệ thiết kế:** Tuân thủ toàn bộ token `--tora-*`, typography, chuẩn 60fps và 5 trạng thái UX trong [DESIGN.md](./DESIGN.md) (Light Mode Warm Paper `#FAF8F5` + Dark Mode Espresso Charcoal `#141311` / `#1E1C19` + Primary CTA Warm Amber `#D97706`).
 
 ---
 

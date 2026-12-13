@@ -2,10 +2,14 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#FAF8F5" />
     <meta
       name="description"
-      content="TORA — Ứng dụng luyện tập câu hỏi trắc nghiệm cá nhân theo kiến trúc Local-first."
+      content="TORA — Ứng dụng luyện tập câu hỏi trắc nghiệm Y khoa & học thuật cá nhân theo kiến trúc Local-first."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -14,7 +18,22 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <title>TORA — Luyện tập trắc nghiệm cá nhân</title>
+    <title>TORA — Luyện tập trắc nghiệm Y khoa</title>
+    <script>
+      ;(function () {
+        try {
+          var saved = window.localStorage.getItem('tora:theme:v1')
+          var isDark = saved === 'dark'
+          if (isDark) {
+            document.documentElement.classList.add('dark')
+            var meta = document.querySelector('meta[name="theme-color"]')
+            if (meta) meta.setAttribute('content', '#141311')
+          }
+        } catch (_err) {
+          // Safe fallback on Safari Private Mode or restricted storage
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,9 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="18" fill="#9FE870" />
+  <rect width="64" height="64" rx="18" fill="#D97706" />
+  <rect
+    x="14"
+    y="21"
+    width="36"
+    height="27"
+    rx="6"
+    stroke="#FFFFFF"
+    stroke-width="4"
+  />
   <path
-    d="M18 21H46M32 21V46"
-    stroke="#112211"
-    stroke-width="7"
+    d="M25 21V18C25 16.3431 26.3431 15 28 15H36C37.6569 15 39 16.3431 39 18V21"
+    stroke="#FFFFFF"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+  <path
+    d="M32 29V40M26.5 34.5H37.5"
+    stroke="#FFFFFF"
+    stroke-width="4"
     stroke-linecap="round"
   />
 </svg>
