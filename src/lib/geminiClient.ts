@@ -6,9 +6,9 @@ export const FAST_LOOKUP_TIMEOUT_MS = 10_000
 export const HEAVY_JSON_TIMEOUT_MS = 28_000
 
 export const TIER_TIMEOUT_MS: Record<AiTier, number> = {
-  fast: 12_000,
-  advanced: 22_000,
-  deep: 28_000,
+  fast: 15_000,
+  advanced: 30_000,
+  deep: 35_000,
 }
 
 export const TIER_MODEL_KEYWORDS: Record<AiTier, readonly string[]> = {
@@ -463,7 +463,10 @@ export async function callGeminiWithFallback(
 
     const attemptTimeoutMs =
       i < models.length - 1
-        ? Math.min(remainingMs, Math.max(8_000, Math.floor(remainingMs * 0.65)))
+        ? Math.min(
+            remainingMs,
+            Math.min(14_000, Math.max(8_000, Math.floor(remainingMs * 0.5))),
+          )
         : remainingMs
 
     const controller = new AbortController()
@@ -555,6 +558,15 @@ export async function callGeminiWithFallback(
         lastFailure = {
           code: 'TIMEOUT',
           message: 'Kết nối AI bị quá thời gian (Timeout).',
+        }
+        if (!modelId.includes('flash-lite')) {
+          const nextLiteIdx = models.findIndex(
+            (candidate, idx) => idx > i && candidate.includes('flash-lite'),
+          )
+          if (nextLiteIdx > i) {
+            i = nextLiteIdx - 1
+            continue
+          }
         }
       } else {
         lastFailure = {

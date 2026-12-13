@@ -58,9 +58,9 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
     expect(TIER_MODEL_KEYWORDS.advanced[0]).toBe('gemini-3.8-flash')
     expect(TIER_MODEL_KEYWORDS.deep[0]).toBe('gemini-4-hydrogen')
     expect(FAST_LOOKUP_TIMEOUT_MS).toBe(10_000)
-    expect(TIER_TIMEOUT_MS.fast).toBe(12_000)
-    expect(TIER_TIMEOUT_MS.advanced).toBe(22_000)
-    expect(TIER_TIMEOUT_MS.deep).toBe(28_000)
+    expect(TIER_TIMEOUT_MS.fast).toBe(15_000)
+    expect(TIER_TIMEOUT_MS.advanced).toBe(30_000)
+    expect(TIER_TIMEOUT_MS.deep).toBe(35_000)
   })
 
   it('sanitizes invisible characters when storing/reading API key and handles storage errors safely', () => {
@@ -232,6 +232,41 @@ describe('geminiClient (NEWone Client-side BYOK)', () => {
     expect(result.usedModel).toBe('gemini-2.5-flash-lite')
     expect(result.latencyMs).toBeGreaterThanOrEqual(0)
     expect(result.text).toContain('Nút xoang')
+  })
+
+  it('jumps directly to flash-lite when a heavier model hits AbortError timeout', async () => {
+    const calledModels: string[] = []
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const urlStr = String(url)
+      calledModels.push(urlStr)
+      if (urlStr.includes('gemini-3.8-flash')) {
+        const abortErr = new Error('Aborted')
+        abortErr.name = 'AbortError'
+        throw abortErr
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            { content: { parts: [{ text: 'Đóng van nhĩ thất tạo tiếng T1.' }] } },
+          ],
+        }),
+        { status: 200 },
+      )
+    })
+
+    const result = await callGeminiWithFallback({
+      tier: 'advanced',
+      prompt: 'Tiếng T1 là gì?',
+      apiKey: 'AIza-Key',
+      skipModelDiscovery: true,
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      sleepImpl: async () => {},
+    })
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(calledModels).toHaveLength(2)
+    expect(result.model).toBe('gemini-3.1-flash-lite')
   })
 
   it('cleans markdown code fences and parses structured JSON via callGeminiJson', async () => {
