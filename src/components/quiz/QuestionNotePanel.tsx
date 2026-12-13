@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { QuestionNote } from '../../types/index.ts'
-import { Button, ConfirmModal, Icon } from '../ui/index.ts'
+import { Button, ConfirmModal, Icon, RichAiText } from '../ui/index.ts'
 
 export interface QuestionNotePanelProps {
   lessonId: string
@@ -137,9 +137,12 @@ export function QuestionNotePanel({
                   </>
                 ) : (
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-[14px] leading-[1.55] text-[var(--tora-text-primary)] whitespace-pre-wrap flex-1">
-                      {note.content}
-                    </p>
+                    <div className="flex-1 min-w-0">
+                      <RichAiText
+                        text={note.content}
+                        className="text-[14px] leading-[1.55]"
+                      />
+                    </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <Button
                         variant="ghost"

@@ -13,6 +13,7 @@ import {
   ConfirmModal,
   EmptyState,
   Icon,
+  RichAiText,
 } from '../ui/index.ts'
 
 export interface NotesHubViewProps {
@@ -385,8 +386,11 @@ export function NotesHubView({
                         </div>
                       </div>
                     ) : (
-                      <div className="rounded-[var(--tora-radius-control)] border-l-4 border-[var(--tora-accent-primary)] bg-[var(--tora-bg-surface-muted)] px-3.5 py-2.5 text-[14px] leading-[1.6] text-[var(--tora-text-primary)] whitespace-pre-wrap">
-                        {item.note.content}
+                      <div className="rounded-[var(--tora-radius-control)] border-l-4 border-[var(--tora-accent-primary)] bg-[var(--tora-bg-surface-muted)] px-3.5 py-2.5">
+                        <RichAiText
+                          text={item.note.content}
+                          className="text-[14px] leading-[1.6]"
+                        />
                       </div>
                     )}
                   </Card>

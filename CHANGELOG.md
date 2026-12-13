@@ -5,6 +5,7 @@ Mọi cột mốc phát triển và lịch sử task cũ của dự án TORA đ�
 ## [Unreleased]
 
 ### Fixed
+- Sửa lỗi hiển thị Markdown thô (`###`, `|---|`, `**...**`, `* **...**`) trong Ghi chú câu hỏi (`QuestionNotePanel`), Kho Ghi chú (`NotesHubView`) và file xuất Word `.doc` (`exportNotes.ts`) bằng [`RichAiText`](./src/components/ui/RichAiText.tsx) và parser Markdown/LaTeX.
 - Sửa lỗi hiển thị Markdown thô (bảng `|...|`, `**in đậm**`, `*in nghiêng*`, trích dẫn `>`, danh sách) và mã LaTeX/HTML entity (`$\rightarrow$`, `\ge`, `\le`, `&gt;`, `&lt;`, `Ca^{2+}`, `H_2O`...) trong phản hồi AI tại `AiDrawer`, `TermLookupPopover` và `LessonSummaryView` bằng [`normalizeAiText`](./src/lib/aiFormat.ts) và [`RichAiText`](./src/components/ui/RichAiText.tsx).
 
 ### Changed

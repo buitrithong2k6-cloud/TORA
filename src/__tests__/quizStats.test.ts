@@ -112,6 +112,20 @@ describe('quizStats & exportNotes', () => {
     expect(doc).toContain('<meta charset="utf-8" />')
     expect(doc).toContain('Tim mạch')
     expect(doc).toContain('Nhớ phân biệt với nút AV (40-60)')
+
+    const richDoc = buildNotesWordHtml([
+      {
+        ...entries[0]!,
+        noteContent:
+          '### Bảng ổ van tim\n\n| Ổ van | Vị trí |\n| :--- | :--- |\n| **Hai lá** | Mỏm tim $\\rightarrow$ T1 |\n\n* **Pha 0:** Na+ tràn vào',
+      },
+    ])
+    expect(richDoc).toContain('<table class="md-table">')
+    expect(richDoc).toContain('<strong>Hai lá</strong>')
+    expect(richDoc).toContain('Mỏm tim → T1')
+    expect(richDoc).toContain('<li><strong>Pha 0:</strong> Na+ tràn vào</li>')
+    expect(richDoc).not.toContain('###')
+    expect(richDoc).not.toContain('\\rightarrow')
   })
 
   it('clears only wrong answers on redo-wrong while keeping correct and unanswered questions', () => {

@@ -1,3 +1,10 @@
+import {
+  normalizeAiText,
+  parseMarkdownBlocks,
+  tokenizeInlineMarkdown,
+  type InlineToken,
+} from './aiFormat.ts'
+
 export interface ExportNoteEntry {
   lessonTitle: string
   subjectName: string
@@ -15,6 +22,78 @@ function escapeHtml(text: string): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
+}
+
+function inlineTokensToHtml(tokens: readonly InlineToken[]): string {
+  return tokens
+    .map((token) => {
+      switch (token.type) {
+        case 'text':
+          return escapeHtml(token.value)
+        case 'break':
+          return '<br/>'
+        case 'code':
+          return `<code>${escapeHtml(token.value)}</code>`
+        case 'bold':
+          return `<strong>${inlineTokensToHtml(token.children)}</strong>`
+        case 'italic':
+          return `<em>${inlineTokensToHtml(token.children)}</em>`
+        case 'sup':
+          return `<sup>${escapeHtml(token.value)}</sup>`
+        case 'sub':
+          return `<sub>${escapeHtml(token.value)}</sub>`
+      }
+    })
+    .join('')
+}
+
+function markdownToWordHtml(rawText: string): string {
+  const blocks = parseMarkdownBlocks(rawText)
+  if (blocks.length === 0) return ''
+
+  return blocks
+    .map((block) => {
+      switch (block.type) {
+        case 'heading': {
+          const tag = block.level <= 2 ? 'h3' : 'h4'
+          return `<${tag} class="md-heading">${inlineTokensToHtml(tokenizeInlineMarkdown(block.text))}</${tag}>`
+        }
+        case 'divider':
+          return '<hr/>'
+        case 'code':
+          return `<pre class="md-code">${escapeHtml(block.content)}</pre>`
+        case 'blockquote':
+          return `<blockquote class="md-quote">${block.lines
+            .map((l) => `<p>${inlineTokensToHtml(tokenizeInlineMarkdown(l))}</p>`)
+            .join('')}</blockquote>`
+        case 'list': {
+          const tag = block.ordered ? 'ol' : 'ul'
+          const items = block.items
+            .map((item) => `<li>${inlineTokensToHtml(tokenizeInlineMarkdown(item))}</li>`)
+            .join('')
+          return `<${tag} class="md-list">${items}</${tag}>`
+        }
+        case 'table': {
+          const head = block.headers
+            .map((h) => `<th>${inlineTokensToHtml(tokenizeInlineMarkdown(h))}</th>`)
+            .join('')
+          const body = block.rows
+            .map(
+              (row) =>
+                `<tr>${row
+                  .map((c) => `<td>${inlineTokensToHtml(tokenizeInlineMarkdown(c))}</td>`)
+                  .join('')}</tr>`,
+            )
+            .join('')
+          return `<table class="md-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`
+        }
+        case 'paragraph':
+          return `<p class="md-p">${block.lines
+            .map((l) => inlineTokensToHtml(tokenizeInlineMarkdown(l)))
+            .join('<br/>')}</p>`
+      }
+    })
+    .join('\n')
 }
 
 function formatDateVi(timestamp: number): string {
@@ -45,9 +124,13 @@ export function buildNotesMarkdown(
     lines.push(`- **Câu hỏi:** ${entry.questionPrompt}`)
     lines.push(`- **Đáp án đúng:** ${entry.correctAnswerText}`)
     if (entry.shortExplanation.trim()) {
-      lines.push(`- **Giải thích ngắn:** ${entry.shortExplanation.trim()}`)
+      lines.push(
+        `- **Giải thích ngắn:** ${normalizeAiText(entry.shortExplanation.trim(), { flattenSuperSubScripts: true })}`,
+      )
     }
-    lines.push(`- **Ghi chú cá nhân:** ${entry.noteContent.trim()}`)
+    lines.push(
+      `- **Ghi chú cá nhân:**\n${normalizeAiText(entry.noteContent.trim(), { flattenSuperSubScripts: true })}`,
+    )
     lines.push('')
   })
 
@@ -61,19 +144,22 @@ export function buildNotesWordHtml(
   const blocks = entries
     .map((entry, index) => {
       const updatedText = formatDateVi(entry.updatedAt)
+      const explanationClean = normalizeAiText(entry.shortExplanation.trim(), {
+        flattenSuperSubScripts: true,
+      })
       return `
       <div class="note-card">
         <div class="lesson-meta">${index + 1}. ${escapeHtml(entry.lessonTitle)} · ${escapeHtml(entry.subjectName)}${updatedText ? ` · ${escapeHtml(updatedText)}` : ''}</div>
         <p class="field"><strong>Câu hỏi:</strong> ${escapeHtml(entry.questionPrompt)}</p>
         <p class="field correct"><strong>Đáp án đúng:</strong> ${escapeHtml(entry.correctAnswerText)}</p>
         ${
-          entry.shortExplanation.trim()
-            ? `<p class="field"><strong>Giải thích ngắn:</strong> ${escapeHtml(entry.shortExplanation.trim())}</p>`
+          explanationClean
+            ? `<p class="field"><strong>Giải thích ngắn:</strong> ${escapeHtml(explanationClean)}</p>`
             : ''
         }
         <div class="note-box">
-          <strong>Ghi chú cá nhân:</strong><br/>
-          ${escapeHtml(entry.noteContent.trim()).replaceAll('\n', '<br/>')}
+          <strong>Ghi chú cá nhân:</strong>
+          ${markdownToWordHtml(entry.noteContent.trim())}
         </div>
       </div>`
     })
@@ -95,6 +181,14 @@ export function buildNotesWordHtml(
     .field { margin: 4pt 0; font-size: 11pt; }
     .correct { color: #16794B; }
     .note-box { margin-top: 8pt; padding: 8pt; background: #FFFFFF; border-left: 3pt solid #D97706; font-size: 11pt; }
+    .md-heading { margin: 8pt 0 4pt; font-size: 11.5pt; color: #1F1A14; }
+    .md-p { margin: 4pt 0; }
+    .md-list { margin: 4pt 0 4pt 16pt; padding-left: 8pt; }
+    .md-quote { margin: 6pt 0; padding: 4pt 8pt; border-left: 2pt solid #D97706; background: #FAF8F5; }
+    .md-table { width: 100%; border-collapse: collapse; margin: 6pt 0; font-size: 10.5pt; }
+    .md-table th, .md-table td { border: 1px solid #C8BEB0; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+    .md-table th { background: #F3EFEA; font-weight: bold; }
+    .md-code { background: #F3EFEA; padding: 6pt; font-family: Consolas, monospace; font-size: 10pt; }
   </style>
 </head>
 <body>
