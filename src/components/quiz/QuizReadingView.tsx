@@ -28,6 +28,7 @@ export interface QuizReadingViewProps {
   onStartFreshAttempt: (nextAttempt: Attempt) => void
   onToggleSaved: (questionId: string) => void
   onAskAi: (question: Question) => void
+  onCurrentQuestionChange?: (question: Question | null) => void
 }
 
 export function QuizReadingView({
@@ -44,6 +45,7 @@ export function QuizReadingView({
   onStartFreshAttempt,
   onToggleSaved,
   onAskAi,
+  onCurrentQuestionChange,
 }: QuizReadingViewProps) {
   const [currentIndex, setCurrentIndex] = useState<number>(() => {
     const firstUnanswered = attempt.questionIds.findIndex(
@@ -84,6 +86,10 @@ export function QuizReadingView({
   const currentQuestion = currentQuestionId
     ? questionMap.get(currentQuestionId)
     : undefined
+
+  useEffect(() => {
+    onCurrentQuestionChange?.(currentQuestion ?? null)
+  }, [currentQuestion, onCurrentQuestionChange])
 
   const stats = useMemo(
     () =>
@@ -428,7 +434,10 @@ export function QuizReadingView({
                 </Button>
               </div>
 
-              <div className="max-w-[68ch] text-[17px] sm:text-[18px] leading-[1.6] font-medium text-[var(--tora-text-primary)] select-text">
+              <div
+                data-tora-selectable="true"
+                className="max-w-[68ch] text-[17px] sm:text-[18px] leading-[1.6] font-medium text-[var(--tora-text-primary)] select-text"
+              >
                 {currentQuestion.prompt}
               </div>
 
@@ -479,7 +488,10 @@ export function QuizReadingView({
                       >
                         {opt.key}
                       </span>
-                      <span className="flex-1 text-[15px] sm:text-[16px] leading-[1.5] text-[var(--tora-text-primary)] pt-0.5 select-text">
+                      <span
+                        data-tora-selectable="true"
+                        className="flex-1 text-[15px] sm:text-[16px] leading-[1.5] text-[var(--tora-text-primary)] pt-0.5 select-text"
+                      >
                         {opt.text}
                       </span>
                     </button>
@@ -488,7 +500,10 @@ export function QuizReadingView({
               </div>
 
               {revealCurrentFeedback ? (
-                <div className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] p-4 space-y-3 select-text">
+                <div
+                  data-tora-selectable="true"
+                  className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] p-4 space-y-3 select-text"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Icon

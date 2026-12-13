@@ -3,7 +3,7 @@ import { AppShell, type AppTab } from './components/layout/index.ts'
 import { HomeLibraryView } from './components/library/HomeLibraryView.tsx'
 import { ImportLessonModal } from './components/library/ImportLessonModal.tsx'
 import { PreStartSheet } from './components/quiz/PreStartSheet.tsx'
-import { QuizReadingView } from './components/quiz/QuizReadingView.tsx'
+import { QuizSessionContainer } from './components/quiz/QuizSessionContainer.tsx'
 import { SettingsView } from './components/settings/SettingsView.tsx'
 import { Badge, Button, Card, EmptyState, ErrorBanner, Icon } from './components/ui/index.ts'
 import { useToraStore } from './hooks/useToraStore.ts'
@@ -59,17 +59,14 @@ export function App() {
 
   if (activeAttempt && activeLesson) {
     return (
-      <QuizReadingView
+      <QuizSessionContainer
         key={activeAttempt.id}
         lesson={activeLesson}
         attempt={activeAttempt}
         savedQuestionIds={savedIdsForActiveLesson}
+        notes={store.snapshot.notes}
         passThreshold={store.settings.passThreshold}
-        noteCountForQuestion={(qId) =>
-          store.snapshot.notes.filter(
-            (n) => n.lessonId === activeLesson.id && n.questionId === qId,
-          ).length
-        }
+        apiKey={store.settings.geminiApiKey}
         onExitToLibrary={() => {
           setActiveAttemptId(null)
         }}
@@ -86,9 +83,8 @@ export function App() {
         onToggleSaved={(qId) => {
           store.toggleSavedQuestion(activeLesson.id, qId)
         }}
-        onAskAi={() => {
-          // Kết nối AiDrawer ở bước tiếp theo
-        }}
+        onSaveNote={store.upsertNote}
+        onDeleteNote={store.deleteNote}
       />
     )
   }
