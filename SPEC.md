@@ -125,6 +125,16 @@
    - Cấu hình ngưỡng **Đạt (%)** (mặc định `80`) và ngưỡng **Mục cần ôn ưu tiên (%)** (mặc định `70`).
    - **Export / Import Backup JSON toàn bộ dữ liệu** (tương thích ngược qua `schemaVersion`).
 
+9. **PWA & Chạy Offline (Progressive Web App — Zero External Dependency):**
+   - **Web App Manifest (`public/manifest.webmanifest`):** Dùng đường dẫn tương đối (`"./"`) cho `start_url`, `scope` và `icons` để hoạt động chuẩn cả trên subpath GitHub Pages (`/TORA/`) lẫn `localhost`; chế độ `display: "standalone"`, `theme_color: "#FAF8F5"`, `background_color: "#FAF8F5"`.
+   - **Bộ Icon đa nền tảng:** Sinh đủ bộ icon PNG từ `public/favicon.svg` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png` cho Android/Desktop và `apple-touch-icon.png` `180×180` cho iOS/iPadOS) kèm meta tags `apple-mobile-web-app-capable` trong `index.html`.
+   - **Service Worker thuần tích hợp Vite build hook:** Tự động tạo danh sách precache toàn bộ tệp tĩnh trong `dist/` khi build (kèm hash phiên bản cache tự xoay vòng):
+     - `Network-First` (fallback cache) cho yêu cầu điều hướng HTML (`index.html`).
+     - `Cache-First` cho JS/CSS đã hash, manifest và icon trong cùng origin.
+     - **Tuyệt đối không cache** các request `POST` hoặc API Gemini (`generativelanguage.googleapis.com`).
+   - **Thông báo cập nhật chủ động (Non-intrusive Update Banner):** Khi phát hiện Service Worker mới ở trạng thái `waiting`, hiển thị thanh thông báo nhỏ gọn (`z-[600]`, nút chạm `>= 44×44px`) với thông điệp *"Đã có phiên bản TORA mới"* và nút **"Cập nhật ngay"** (gửi `SKIP_WAITING` và reload chỉ khi người dùng bấm) + nút **"Để sau"**, không tự reload làm gián đoạn lúc đang làm bài.
+   - Không hiển thị thêm UI hướng dẫn cài đặt trong Cài đặt.
+
 ### 3.2. Ngoài phạm vi MVP (Out-of-scope)
 
 - Đăng nhập tài khoản, backend server riêng hoặc đồng bộ đám mây.
@@ -343,6 +353,7 @@ export interface UserSettings {
 10. **Xóa / Chỉnh sửa Ghi chú:** Chỉnh sửa lưu `updatedAt` ngay lập tức; cho phép ghi chú chỉ có ảnh (không bắt buộc text) nếu có ít nhất 1 ảnh; xóa yêu cầu xác nhận trước khi xóa vĩnh viễn.
 11. **Không có API Key hoặc mất mạng:** Mọi chức năng học tập, chấm điểm, phân tích mục yếu offline, hiển thị nguồn/bẫy có sẵn trong JSON, chèn/xem ảnh, ghi chú, xuất Word và **Copy Prompt** vẫn hoạt động 100%.
 12. **Safari Private Mode / đầy quota lưu trữ:** Bắt lỗi bằng `try/catch`, hiển thị banner cảnh báo lưu trữ kèm nút Export Backup thay vì làm treo ứng dụng.
+13. **Mất mạng hoàn toàn hoặc cập nhật Service Worker giữa phiên làm bài:** Mở lại ứng dụng từ màn hình chính vẫn tải được toàn bộ vỏ app và dữ liệu IndexedDB; nếu có bản mới trong lúc đang làm bài, thanh cập nhật chỉ reload khi người dùng bấm *"Cập nhật ngay"*, không làm mất nháp bài đang làm. Đăng ký Service Worker chỉ chạy trên môi trường production (hoặc HTTPS/`localhost`) và bỏ qua an toàn nếu trình duyệt không hỗ trợ `serviceWorker`.
 
 ---
 
@@ -361,4 +372,5 @@ export interface UserSettings {
 - [x] **Ảnh minh họa ngay dưới câu hỏi & chỉnh kích thước:** Nút Chèn/Sửa ảnh nằm ngay dưới đề bài, mở khung chọn/dán ảnh (`Ctrl+V`) tại chỗ kèm thanh trượt + 4 nút chỉnh kích thước (`25%–100%`) và Lightbox phóng to.
 - [x] **Dán & chỉnh kích thước ảnh trong Ghi chú:** Hỗ trợ dán (`Ctrl+V`) hoặc chọn ảnh trong cả `QuestionNotePanel` lẫn `NotesHubView`, cho phép chỉnh kích thước (`25%–100%`), bấm phóng to Lightbox, lưu ghi chú chỉ có ảnh và xuất file Word `.doc` / Markdown `.md` kèm ảnh.
 - [x] **Prompt Skill Gemini & AI trích nguồn:** Nút **Copy Prompt Skill Gemini** dùng chuẩn `tora-quiz-builder` 2 bước (bảng phân tích + xuất tối đa 50 câu/lần); `AiDrawer`, `TermLookupPopover` và `LessonSummaryView` nhận kèm ngữ cảnh `source`/`trapNote`, ưu tiên giáo trình và kết thúc bằng mục `📚 Nguồn:`.
+- [x] **PWA & Chạy Offline:** Có `manifest.webmanifest` + đủ bộ icon PNG (`192`, `512`, `maskable`, `apple-touch-icon` `180`), Vite build sinh Service Worker precache toàn bộ `dist/` (bỏ qua Gemini API), hiển thị thông báo **"Cập nhật ngay"** khi có bản mới và vượt sạch 3 cổng `npx tsc --noEmit && npm test && npm run build`.
 - [x] Toàn bộ 5 trạng thái UX, Light/Dark mode (`--tora-*`), `44×44px`, `150ms`, `h-[100dvh]` đạt chuẩn [DESIGN.md](./DESIGN.md) và vượt sạch 3 cổng `npx tsc --noEmit && npm test && npm run build`.
