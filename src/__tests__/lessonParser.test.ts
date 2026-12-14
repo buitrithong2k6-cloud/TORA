@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { computeResizedDimensions } from '../lib/imageUtils.ts'
+import {
+  buildNotesMarkdown,
+  buildNotesWordHtml,
+} from '../lib/exportNotes.ts'
+import {
+  clampImageWidthPercent,
+  computeResizedDimensions,
+} from '../lib/imageUtils.ts'
 import {
   parseLessonAppendJson,
   parseLessonJson,
@@ -291,7 +298,7 @@ describe('parseLessonJson', () => {
     expect(termPrompt).toContain('📚 Nguồn:')
   })
 
-  it('resizes large image dimensions proportionally while preserving small ones', () => {
+  it('resizes large image dimensions proportionally while preserving small ones and clamps widthPercent', () => {
     expect(computeResizedDimensions(2560, 1280, 1280)).toEqual({
       width: 1280,
       height: 640,
@@ -300,5 +307,39 @@ describe('parseLessonJson', () => {
       width: 800,
       height: 600,
     })
+    expect(clampImageWidthPercent(10)).toBe(25)
+    expect(clampImageWidthPercent(60)).toBe(60)
+    expect(clampImageWidthPercent(140)).toBe(100)
+    expect(clampImageWidthPercent(undefined)).toBe(100)
+  })
+
+  it('embeds note images with widthPercent in Word and Markdown exports (including image-only notes)', () => {
+    const entries = [
+      {
+        lessonTitle: 'Tim mạch',
+        subjectName: 'Nội khoa',
+        questionPrompt: 'Hình ECG sau gợi ý gì?',
+        correctAnswerText: 'A. Rung nhĩ',
+        shortExplanation: 'Mất sóng P, RR không đều.',
+        noteContent: '',
+        noteImages: [
+          {
+            id: 'img-1',
+            dataUrl: 'data:image/png;base64,AAAA',
+            caption: 'ECG mẫu',
+            widthPercent: 50,
+          },
+        ],
+        updatedAt: 1700000000000,
+      },
+    ]
+
+    const html = buildNotesWordHtml(entries)
+    expect(html).toContain('width:50%')
+    expect(html).toContain('data:image/png;base64,AAAA')
+    expect(html).toContain('ECG mẫu')
+
+    const md = buildNotesMarkdown(entries)
+    expect(md).toContain('![ECG mẫu](data:image/png;base64,AAAA)')
   })
 })

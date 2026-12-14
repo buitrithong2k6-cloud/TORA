@@ -8,6 +8,7 @@
 
 ## Hoàn thành gần nhất (Recent Completed — tối đa 10)
 
+- [x] Chuyển nút & khung **Chèn / Sửa ảnh** lên ngay dưới đề bài (`QuizReadingView`), bổ sung **chỉnh kích thước ảnh (`25%–100%` thanh trượt + 4 nút chọn nhanh)** và tích hợp **dán/chọn/chỉnh cỡ ảnh + Lightbox + xuất Word/Markdown** cho Ghi chú (`QuestionNotePanel`, `NotesHubView`, `exportNotes.ts`).
 - [x] Nâng cấp chuẩn MinMin (`origin`, `level`, `basedOn`, `trapNote`, `source`), **Import nối tiếp** (50 câu/lần, lọc trùng ID), **Chèn/Dán ảnh minh họa câu hỏi** kèm Lightbox (`QuestionImagesBlock` + `imageUtils.ts`), **Prompt Skill `tora-quiz-builder`** 2 bước và ép AI trong app ưu tiên giáo trình + trích `📚 Nguồn:`.
 - [x] Chuẩn hóa hiển thị Markdown & ký hiệu LaTeX/HTML (`RichAiText` + `aiFormat.ts`) cho `AiDrawer`, `TermLookupPopover`, `LessonSummaryView`, Ghi chú câu hỏi, Kho Ghi chú và file xuất Word `.doc`.
 - [x] Chuyển `AiDrawer` sang mặc định dùng tier `fast` (`3.1-flash-lite` → `3.5-flash-lite`), tự động dò `ListModels` (cache 5 phút), bỏ qua `404` tức thì và nhảy thẳng `flash-lite` khi model nặng quá giờ.
@@ -17,4 +18,3 @@
 - [x] Xây dựng màn hình Tổng kết cuối bài (phân tích theo `sections`, ngưỡng Đạt/Ôn ưu tiên, AI nhận xét + Copy Prompt) và Trung tâm Ghi chú + Xuất file Word (`.doc`) / Markdown (`.md`).
 - [x] Xây dựng `AiDrawer` (`z-[800]`, không `role="dialog"`), `TermLookupPopover` (`z-[900]`, nút nổi `Tra thuật ngữ` trên iPad/Safari) và CRUD Ghi chú câu hỏi (thêm/sửa/xóa có xác nhận).
 - [x] Xây dựng màn hình Pre-Start, Màn hình Làm bài (`practice` & `exam`), Thanh tiến độ + Bảng ký hiệu câu + Phím tắt + Lưu nháp tự động.
-- [x] Xây dựng Trang chủ Bento Grid, Cây Thư mục 2 cấp (xóa thư mục bảo toàn bài, sửa/xóa bài, bài mẫu Y khoa), Import JSON (tạo môn mới tại chỗ, copy prompt) & Cài đặt / Backup.

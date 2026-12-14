@@ -431,21 +431,58 @@ export function QuizReadingView({
                 {currentQuestion.prompt}
               </div>
 
-              {(currentQuestion.images && currentQuestion.images.length > 0) ||
-              imageEditorQuestionId === currentQuestion.id ? (
-                <QuestionImagesBlock
-                  images={currentQuestion.images}
-                  editable={
-                    Boolean(onUpdateQuestionImages) &&
-                    imageEditorQuestionId === currentQuestion.id
-                  }
-                  onChangeImages={
-                    onUpdateQuestionImages
-                      ? (nextImages) =>
-                          onUpdateQuestionImages(currentQuestion.id, nextImages)
-                      : undefined
-                  }
-                />
+              {onUpdateQuestionImages ||
+              (currentQuestion.images && currentQuestion.images.length > 0) ? (
+                <div className="space-y-2.5">
+                  {onUpdateQuestionImages ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <Button
+                        variant={
+                          imageEditorQuestionId === currentQuestion.id
+                            ? 'secondary'
+                            : 'ghost'
+                        }
+                        size="md"
+                        leftIcon={<Icon name="image" size={16} />}
+                        onClick={() =>
+                          setImageEditorQuestionId((prev) =>
+                            prev === currentQuestion.id
+                              ? null
+                              : currentQuestion.id,
+                          )
+                        }
+                      >
+                        {imageEditorQuestionId === currentQuestion.id
+                          ? 'Xong ảnh'
+                          : currentQuestion.images &&
+                              currentQuestion.images.length > 0
+                            ? `Sửa / chỉnh cỡ ảnh (${currentQuestion.images.length})`
+                            : 'Chèn ảnh câu hỏi'}
+                      </Button>
+                    </div>
+                  ) : null}
+
+                  {(currentQuestion.images &&
+                    currentQuestion.images.length > 0) ||
+                  imageEditorQuestionId === currentQuestion.id ? (
+                    <QuestionImagesBlock
+                      images={currentQuestion.images}
+                      editable={
+                        Boolean(onUpdateQuestionImages) &&
+                        imageEditorQuestionId === currentQuestion.id
+                      }
+                      onChangeImages={
+                        onUpdateQuestionImages
+                          ? (nextImages) =>
+                              onUpdateQuestionImages(
+                                currentQuestion.id,
+                                nextImages,
+                              )
+                          : undefined
+                      }
+                    />
+                  ) : null}
+                </div>
               ) : null}
 
               <div className="space-y-2.5" role="radiogroup" aria-label={`Phương án câu ${safeIndex + 1}`}>
@@ -577,28 +614,6 @@ export function QuizReadingView({
                   <Badge tone="neutral" mono>
                     Ghi chú: {noteCountForQuestion(currentQuestion.id)}
                   </Badge>
-                  {onUpdateQuestionImages ? (
-                    <Button
-                      variant={
-                        imageEditorQuestionId === currentQuestion.id
-                          ? 'secondary'
-                          : 'ghost'
-                      }
-                      size="md"
-                      leftIcon={<Icon name="image" size={16} />}
-                      onClick={() =>
-                        setImageEditorQuestionId((prev) =>
-                          prev === currentQuestion.id ? null : currentQuestion.id,
-                        )
-                      }
-                    >
-                      {imageEditorQuestionId === currentQuestion.id
-                        ? 'Xong ảnh'
-                        : currentQuestion.images && currentQuestion.images.length > 0
-                          ? `Sửa ảnh (${currentQuestion.images.length})`
-                          : 'Chèn ảnh'}
-                    </Button>
-                  ) : null}
                 </div>
 
                 {attempt.mode === 'practice' || attempt.status === 'completed' ? (

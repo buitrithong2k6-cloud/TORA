@@ -38,6 +38,7 @@ export interface QuestionImage {
   id: string
   dataUrl: string
   caption?: string
+  widthPercent?: number
 }
 
 export interface Question {
@@ -97,6 +98,7 @@ export interface QuestionNote extends BaseEntity {
   lessonId: string
   questionId: string
   content: string
+  images?: QuestionImage[]
 }
 
 export interface UserSettings {

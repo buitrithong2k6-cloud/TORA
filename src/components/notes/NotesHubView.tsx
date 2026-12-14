@@ -1,17 +1,29 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ClipboardEvent } from 'react'
 import {
   buildNotesMarkdown,
   buildNotesWordHtml,
   triggerTextFileDownload,
   type ExportNoteEntry,
 } from '../../lib/exportNotes.ts'
-import type { Folder, Lesson, QuestionNote } from '../../types/index.ts'
+import {
+  compressImageFileToQuestionImage,
+  extractImageFilesFromClipboard,
+  MAX_IMAGES_PER_QUESTION,
+} from '../../lib/imageUtils.ts'
+import type {
+  Folder,
+  Lesson,
+  QuestionImage,
+  QuestionNote,
+} from '../../types/index.ts'
+import { QuestionImagesBlock } from '../quiz/QuestionImagesBlock.tsx'
 import {
   Badge,
   Button,
   Card,
   ConfirmModal,
   EmptyState,
+  ErrorBanner,
   Icon,
   RichAiText,
 } from '../ui/index.ts'
@@ -26,6 +38,7 @@ export interface NotesHubViewProps {
     questionId: string,
     content: string,
     existingNoteId?: string,
+    images?: QuestionImage[],
   ) => void
   onDeleteNote: (noteId: string) => void
   onGoToLibrary: () => void
@@ -47,7 +60,35 @@ export function NotesHubView({
   )
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const [editingText, setEditingText] = useState<string>('')
+  const [editingImages, setEditingImages] = useState<QuestionImage[]>([])
+  const [pasteError, setPasteError] = useState<string | null>(null)
   const [deletingNote, setDeletingNote] = useState<QuestionNote | null>(null)
+
+  const handlePasteEditImages = async (
+    event: ClipboardEvent<HTMLTextAreaElement>,
+  ) => {
+    const files = extractImageFilesFromClipboard(event.clipboardData)
+    if (files.length === 0) return
+    event.preventDefault()
+    setPasteError(null)
+    const remaining = MAX_IMAGES_PER_QUESTION - editingImages.length
+    if (remaining <= 0) {
+      setPasteError(`Mỗi ghi chú chỉ hỗ trợ tối đa ${MAX_IMAGES_PER_QUESTION} ảnh.`)
+      return
+    }
+    const added: QuestionImage[] = []
+    for (const file of files.slice(0, remaining)) {
+      const res = await compressImageFileToQuestionImage(file)
+      if (res.ok) {
+        added.push(res.image)
+      } else {
+        setPasteError(res.error)
+      }
+    }
+    if (added.length > 0) {
+      setEditingImages((prev) => [...prev, ...added])
+    }
+  }
 
   const folderMap = useMemo(
     () => new Map(folders.map((f) => [f.id, f])),
@@ -103,6 +144,7 @@ export function NotesHubView({
           correctAnswerText,
           shortExplanation: question?.explanation ?? '',
           noteContent: note.content,
+          noteImages: note.images,
           updatedAt: note.updatedAt,
         }
         return entry
@@ -314,6 +356,12 @@ export function NotesHubView({
                           onClick={() => {
                             setEditingNoteId(item.note.id)
                             setEditingText(item.note.content)
+                            setEditingImages(
+                              item.note.images
+                                ? item.note.images.map((img) => ({ ...img }))
+                                : [],
+                            )
+                            setPasteError(null)
                           }}
                         >
                           <Icon name="edit" size={16} />
@@ -348,12 +396,30 @@ export function NotesHubView({
 
                     {isEditing ? (
                       <div className="space-y-2.5 pt-1">
+                        {pasteError ? (
+                          <ErrorBanner
+                            message={pasteError}
+                            onDismiss={() => setPasteError(null)}
+                          />
+                        ) : null}
                         <textarea
                           rows={3}
                           value={editingText}
                           onChange={(e) => setEditingText(e.target.value)}
+                          onPaste={(e) => {
+                            void handlePasteEditImages(e)
+                          }}
+                          placeholder="Sửa ghi chú hoặc dán thêm ảnh (Ctrl+V)..."
                           aria-label="Sửa nội dung ghi chú"
                           className="w-full p-2.5 rounded-[var(--tora-radius-control)] border border-[var(--tora-border-strong)] bg-[var(--tora-bg-surface)] text-[14px] text-[var(--tora-text-primary)] tora-focus"
+                        />
+                        <QuestionImagesBlock
+                          images={editingImages}
+                          editable
+                          compact
+                          addLabel="Chèn ảnh ghi chú"
+                          helperText="Dán ảnh (Ctrl+V) trực tiếp hoặc chọn ảnh từ máy/iPad."
+                          onChangeImages={setEditingImages}
                         />
                         <div className="flex items-center justify-end gap-2">
                           <Button
@@ -362,6 +428,8 @@ export function NotesHubView({
                             onClick={() => {
                               setEditingNoteId(null)
                               setEditingText('')
+                              setEditingImages([])
+                              setPasteError(null)
                             }}
                           >
                             Hủy
@@ -369,16 +437,21 @@ export function NotesHubView({
                           <Button
                             variant="primary"
                             size="md"
-                            disabled={!editingText.trim()}
+                            disabled={
+                              !editingText.trim() && editingImages.length === 0
+                            }
                             onClick={() => {
                               onUpdateNote(
                                 item.note.lessonId,
                                 item.note.questionId,
                                 editingText,
                                 item.note.id,
+                                editingImages,
                               )
                               setEditingNoteId(null)
                               setEditingText('')
+                              setEditingImages([])
+                              setPasteError(null)
                             }}
                           >
                             Lưu thay đổi
@@ -386,11 +459,23 @@ export function NotesHubView({
                         </div>
                       </div>
                     ) : (
-                      <div className="rounded-[var(--tora-radius-control)] border-l-4 border-[var(--tora-accent-primary)] bg-[var(--tora-bg-surface-muted)] px-3.5 py-2.5">
-                        <RichAiText
-                          text={item.note.content}
-                          className="text-[14px] leading-[1.6]"
-                        />
+                      <div className="rounded-[var(--tora-radius-control)] border-l-4 border-[var(--tora-accent-primary)] bg-[var(--tora-bg-surface-muted)] px-3.5 py-2.5 space-y-2.5">
+                        {item.note.content.trim() ? (
+                          <RichAiText
+                            text={item.note.content}
+                            className="text-[14px] leading-[1.6]"
+                          />
+                        ) : (
+                          <span className="text-[12px] text-[var(--tora-text-muted)] italic">
+                            Ghi chú hình ảnh
+                          </span>
+                        )}
+                        {item.note.images && item.note.images.length > 0 ? (
+                          <QuestionImagesBlock
+                            images={item.note.images}
+                            compact
+                          />
+                        ) : null}
                       </div>
                     )}
                   </Card>

@@ -27,6 +27,7 @@ import type {
   Attempt,
   Folder,
   Lesson,
+  QuestionImage,
   QuestionNote,
   ToraDatabaseSnapshot,
   UserSettings,
@@ -55,6 +56,7 @@ export interface ToraStore {
     questionId: string,
     content: string,
     existingNoteId?: string,
+    images?: QuestionImage[],
   ) => QuestionNote
   deleteNote: (noteId: string) => void
   updateSettings: (patch: Partial<UserSettings>) => void
@@ -331,18 +333,31 @@ export function useToraStore(): ToraStore {
       questionId: string,
       content: string,
       existingNoteId?: string,
+      images?: QuestionImage[],
     ): QuestionNote => {
       const now = Date.now()
       const existing = existingNoteId
         ? snapshotRef.current.notes.find((n) => n.id === existingNoteId)
         : undefined
+      const resolvedImages =
+        images !== undefined
+          ? images.length > 0
+            ? images.map((img) => ({ ...img }))
+            : undefined
+          : existing?.images
       const note: QuestionNote = existing
-        ? { ...existing, content: content.trim(), updatedAt: now }
+        ? {
+            ...existing,
+            content: content.trim(),
+            ...(resolvedImages ? { images: resolvedImages } : { images: undefined }),
+            updatedAt: now,
+          }
         : {
             id: createId('note'),
             lessonId,
             questionId,
             content: content.trim(),
+            ...(resolvedImages ? { images: resolvedImages } : {}),
             createdAt: now,
             updatedAt: now,
           }

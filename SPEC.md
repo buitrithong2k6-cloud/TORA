@@ -75,8 +75,9 @@
 4. **Màn hình Làm bài (`Quiz Reading Surface` — hiển thị riêng theo từng bài):**
    - Bề mặt đọc sạch, tương phản cao (`max-w-[68ch]` cho nội dung câu hỏi), trắc nghiệm **1 đáp án đúng (Single-choice)**.
    - **Hình ảnh minh họa câu hỏi (`QuestionImagesBlock`):**
-     - Hiển thị các ảnh đính kèm của câu hỏi ngay dưới đề bài (hiển thị ngay cả khi chưa chọn đáp án vì ảnh là dữ liệu của đề thi, VD: ECG, X-quang, bảng). Bấm vào ảnh để mở **Lightbox phóng to** (`z-[1000]`).
-     - Có nút gắn / dán ảnh (`Ctrl+V` hoặc chọn tệp ảnh từ thiết bị/iPad) và xóa ảnh ngay tại câu hỏi hoặc trong `EditLessonModal`, giúp người học tự bổ sung ảnh cho câu MinMin bất cứ lúc nào.
+     - Nút **Chèn ảnh / Sửa ảnh** nằm **ngay bên dưới nội dung đề bài** (phía trên các phương án A/B/C/D). Khi bấm vào, khung chọn tệp ảnh / dán ảnh (`Ctrl+V`) và chỉnh kích thước mở ra **ngay tại chỗ** bên dưới câu hỏi.
+     - Ảnh hiển thị theo đúng kích thước đã chỉnh (`25%–100%` bằng thanh trượt + 4 nút chọn nhanh `25% / 50% / 75% / 100%`, ngay cả khi chưa chọn đáp án vì ảnh là dữ liệu của đề thi). Bấm vào ảnh để mở **Lightbox phóng to** (`z-[1000]`).
+     - Hỗ trợ sửa/xóa/chỉnh kích thước ảnh cả trực tiếp trên câu hỏi lẫn trong `EditLessonModal`.
    - **Ẩn gợi ý và nhãn phân loại khi đang chọn:** Không hiển thị `sectionId`, tên mục giáo trình, huy hiệu `MinMin`/`Phát triển thêm`, `level`, `trapNote` hay `source` trước khi câu hỏi đó được chọn đáp án (ở `practice`) hoặc trước khi nộp bài (ở `exam`).
    - **Sau khi có kết quả câu:**
      - Hiện trạng thái Đúng / Sai, badge tên phần giáo trình (`section.title`), huy hiệu nguồn gốc (`MinMin` hoặc `Phát triển thêm` kèm tham chiếu `basedOn` nếu có) và badge mức độ (`Nhớ` / `Hiểu` / `Vận dụng` / `Vận dụng cao`).
@@ -84,7 +85,7 @@
      - Hiện **Giải thích chung (`explanation`)**, **Giải thích từng phương án (`optionExplanations`)** và **Khối Nguồn tham khảo (`source`)** (nhãn `Giáo trình` / `Slide` / `MinMin` / `Nguồn ngoài`, trích dẫn `citation`, đoạn trích `quote`, và liên kết `url` an toàn `https://` nếu có).
      - Thanh công cụ theo câu:
        - **Lưu câu** (bật/tắt `SavedQuestion`).
-       - **Ghi chú** (thêm mới, **chỉnh sửa**, **xóa** có xác nhận; lưu bền vững theo câu hỏi).
+       - **Ghi chú** (thêm mới, **chỉnh sửa**, **xóa** có xác nhận; hỗ trợ **dán ảnh `Ctrl+V` / chọn ảnh** kèm chỉnh kích thước `25%–100%` và phóng to Lightbox; lưu bền vững theo câu hỏi).
        - **Hỏi AI** (mở `AiDrawer` ở `z-[800]`, gửi kèm ngữ cảnh câu hỏi + giải thích + tóm tắt mục giáo trình + `source.citation`/`source.quote` + `trapNote`, bắt buộc ưu tiên giáo trình và kết thúc bằng mục `📚 Nguồn:`; không lưu lịch sử chat sau khi đóng).
    - **Thanh trạng thái & Điều hướng riêng của bài đang làm** *(chỉ hiển thị cho từng bài, không cộng dồn nhiều bài)*:
      - Thanh tiến độ hoàn thành (`%` số câu đã làm).
@@ -112,11 +113,11 @@
 
 7. **Trung tâm Ghi chú & Xuất file Word (`Notes Hub`):**
    - Xem danh sách ghi chú đã lưu theo từng bài học (lọc theo Môn học / Bài học, tìm kiếm bất biến).
-   - Cho phép **Chỉnh sửa** và **Xóa** (có xác nhận) trực tiếp trên từng ghi chú.
+   - Cho phép **Thêm / Chỉnh sửa / Xóa** (có xác nhận) trực tiếp trên từng ghi chú, hỗ trợ **dán ảnh (`Ctrl+V`), chọn ảnh, chỉnh kích thước (`25%–100%`) và bấm phóng to Lightbox (`z-[1000]`)** đồng bộ với màn hình làm bài. Cho phép lưu ghi chú **chỉ có ảnh** (tối đa `4 ảnh/ghi chú`).
    - Xuất ghi chú của 1 bài học (hoặc danh sách đang lọc) thành:
-   - Mỗi mục xuất gồm: tên bài, câu hỏi, đáp án đúng, giải thích ngắn và ghi chú cá nhân.
-     - **File Word (`.doc`)** định dạng chuẩn UTF-8 hỗ trợ đầy đủ tiếng Việt, mở trực tiếp trên Microsoft Word và Google Docs (không phụ thuộc thư viện nặng).
-     - **File Markdown (`.md`)**.
+     - Mỗi mục xuất gồm: tên bài, câu hỏi, đáp án đúng, giải thích ngắn, nội dung ghi chú và hình ảnh đính kèm (nếu có).
+     - **File Word (`.doc`)** định dạng chuẩn UTF-8 hỗ trợ đầy đủ tiếng Việt và **nhúng ảnh đúng tỷ lệ kích thước đã chọn**, mở trực tiếp trên Microsoft Word và Google Docs (không phụ thuộc thư viện nặng).
+     - **File Markdown (`.md`)** kèm ảnh đính kèm hoặc chú thích rõ ràng.
 
 8. **Cài đặt & Sao lưu (`Settings & Backup`):**
    - Chuyển đổi **Light Mode / Dark Mode (Espresso Charcoal)**.
@@ -182,8 +183,9 @@ export interface QuestionSource {
 
 export interface QuestionImage {
   id: string
-  dataUrl: string  // Ảnh nén client-side (image/webp hoặc image/jpeg, max cạnh dài 1280px)
-  caption?: string // Chú thích ảnh tùy chọn (VD: "ECG lúc nhập viện")
+  dataUrl: string       // Ảnh nén client-side (image/webp hoặc image/jpeg, max cạnh dài 1280px)
+  caption?: string      // Chú thích ảnh tùy chọn (VD: "ECG lúc nhập viện")
+  widthPercent?: number // Kích thước hiển thị (%) từ 25 đến 100 (mặc định 100)
 }
 
 export interface Question {
@@ -243,6 +245,7 @@ export interface QuestionNote extends BaseEntity {
   lessonId: string
   questionId: string
   content: string
+  images?: QuestionImage[] // Tối đa 4 ảnh/ghi chú, cho phép ghi chú chỉ có ảnh
 }
 
 export interface UserSettings {
@@ -333,11 +336,11 @@ export interface UserSettings {
 3. **Import nối tiếp bị trùng `question.id` hoặc toàn bộ câu đều trùng:** Bỏ qua các câu có `id` đã tồn tại trong bài học đích, chỉ nối các câu mới theo thứ tự `order` kế tiếp; nếu tất cả câu đều trùng, thông báo rõ *"0 câu mới được thêm (tất cả ID đã tồn tại)"* và không làm hỏng bài cũ. Nếu có `Attempt` đang làm dở ở bài đó, giữ nguyên đáp án đã chọn; bài mới thêm chỉ xuất hiện khi bắt đầu lượt mới hoặc được cập nhật an toàn.
 4. **Dữ liệu `source.url` không an toàn:** Chỉ chấp nhận và hiển thị liên kết bấm mở được cho URL bắt đầu bằng `http://` hoặc `https://` (`rel="noopener noreferrer"`), loại bỏ scheme nguy hiểm (`javascript:`, `data:`...).
 5. **MinMin lệch giáo trình hoặc thiếu đáp án:** Khi MinMin lệch giáo trình, Skill giữ nguyên `correctKey` theo MinMin, đặt `"source.type": "minmin"` và ghi trích dẫn đính chính của giáo trình vào `trapNote` (`Cảnh báo lệch giáo trình: ...`). Nếu MinMin thiếu đáp án gốc, Skill xác định theo giáo trình, đặt `"source.type": "giao-trinh"` và ghi rõ trong `trapNote`.
-6. **Chèn ảnh minh họa câu hỏi quá nặng hoặc sai định dạng:** Từ chối file không phải ảnh, tự động resize (cạnh dài tối đa `1280px`) và nén WebP/JPEG trước khi lưu IndexedDB; giới hạn tối đa `4 ảnh/câu` để tránh tràn quota trình duyệt và giữ nhẹ Backup JSON.
+6. **Chèn ảnh minh họa câu hỏi / ghi chú quá nặng hoặc sai định dạng:** Từ chối file không phải ảnh, tự động resize (cạnh dài tối đa `1280px`) và nén WebP/JPEG trước khi lưu IndexedDB; giới hạn tối đa `4 ảnh/câu` và `4 ảnh/ghi chú` để tránh tràn quota trình duyệt và giữ nhẹ Backup JSON; `widthPercent` luôn được kẹp an toàn trong khoảng `25–100`.
 7. **Xóa thư mục chứa thư mục con / bài học:** Hiển thị modal xác nhận nêu rõ bài học được bảo toàn; chuyển bài học trong thư mục con lên Môn học cha (hoặc *Chưa phân loại* nếu xóa Môn học cha).
 8. **Thoát giữa chừng khi đang Luyện tập / Thi thử:** Nháp được tự động lưu sau mỗi câu chọn; mở lại bài hiển thị nút **Tiếp tục làm dở** đúng vị trí câu hiện tại.
 9. **Hết giờ khi Thi thử:** Tự động chấm và chuyển sang màn hình Tổng kết với các câu đã chọn (câu bỏ trống tính là sai).
-10. **Xóa / Chỉnh sửa Ghi chú:** Chỉnh sửa lưu `updatedAt` ngay lập tức; xóa yêu cầu xác nhận trước khi xóa vĩnh viễn.
+10. **Xóa / Chỉnh sửa Ghi chú:** Chỉnh sửa lưu `updatedAt` ngay lập tức; cho phép ghi chú chỉ có ảnh (không bắt buộc text) nếu có ít nhất 1 ảnh; xóa yêu cầu xác nhận trước khi xóa vĩnh viễn.
 11. **Không có API Key hoặc mất mạng:** Mọi chức năng học tập, chấm điểm, phân tích mục yếu offline, hiển thị nguồn/bẫy có sẵn trong JSON, chèn/xem ảnh, ghi chú, xuất Word và **Copy Prompt** vẫn hoạt động 100%.
 12. **Safari Private Mode / đầy quota lưu trữ:** Bắt lỗi bằng `try/catch`, hiển thị banner cảnh báo lưu trữ kèm nút Export Backup thay vì làm treo ứng dụng.
 
@@ -355,6 +358,7 @@ export interface UserSettings {
 - [x] Trung tâm Ghi chú hỗ trợ chỉnh sửa, xóa có xác nhận và xuất file Word (`.doc`) mở đúng tiếng Việt.
 - [x] **Chuẩn MinMin & Mức độ:** Khi đang chọn đáp án, tuyệt đối ẩn `origin`, `level`, `trapNote`, `source`; sau khi chọn đáp án (hoặc nộp bài thi thử) hiển thị rõ huy hiệu `MinMin`/`Phát triển thêm`, mức độ, cảnh báo bẫy `trapNote` và khối `source` (chỉ mở link `http/https`).
 - [x] **Import nối tiếp & Tương thích ngược:** Nạp được các phần JSON nối tiếp (50 câu/lần, thiếu `title`/`sections`) vào bài có sẵn, lọc trùng `question.id` an toàn; file JSON cũ không có trường mới vẫn nạp sạch 100%.
-- [x] **Ảnh minh họa câu hỏi:** Người dùng chọn hoặc dán (`Ctrl+V`) ảnh trực tiếp vào câu hỏi (trong `QuizReadingView` và `EditLessonModal`), ảnh được nén cục bộ lưu trong IndexedDB/Backup JSON và bấm vào mở được Lightbox phóng to.
+- [x] **Ảnh minh họa ngay dưới câu hỏi & chỉnh kích thước:** Nút Chèn/Sửa ảnh nằm ngay dưới đề bài, mở khung chọn/dán ảnh (`Ctrl+V`) tại chỗ kèm thanh trượt + 4 nút chỉnh kích thước (`25%–100%`) và Lightbox phóng to.
+- [x] **Dán & chỉnh kích thước ảnh trong Ghi chú:** Hỗ trợ dán (`Ctrl+V`) hoặc chọn ảnh trong cả `QuestionNotePanel` lẫn `NotesHubView`, cho phép chỉnh kích thước (`25%–100%`), bấm phóng to Lightbox, lưu ghi chú chỉ có ảnh và xuất file Word `.doc` / Markdown `.md` kèm ảnh.
 - [x] **Prompt Skill Gemini & AI trích nguồn:** Nút **Copy Prompt Skill Gemini** dùng chuẩn `tora-quiz-builder` 2 bước (bảng phân tích + xuất tối đa 50 câu/lần); `AiDrawer`, `TermLookupPopover` và `LessonSummaryView` nhận kèm ngữ cảnh `source`/`trapNote`, ưu tiên giáo trình và kết thúc bằng mục `📚 Nguồn:`.
 - [x] Toàn bộ 5 trạng thái UX, Light/Dark mode (`--tora-*`), `44×44px`, `150ms`, `h-[100dvh]` đạt chuẩn [DESIGN.md](./DESIGN.md) và vượt sạch 3 cổng `npx tsc --noEmit && npm test && npm run build`.

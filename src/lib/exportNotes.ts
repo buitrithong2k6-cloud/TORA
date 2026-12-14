@@ -1,9 +1,11 @@
+import type { QuestionImage } from '../types/index.ts'
 import {
   normalizeAiText,
   parseMarkdownBlocks,
   tokenizeInlineMarkdown,
   type InlineToken,
 } from './aiFormat.ts'
+import { clampImageWidthPercent } from './imageUtils.ts'
 
 export interface ExportNoteEntry {
   lessonTitle: string
@@ -12,6 +14,7 @@ export interface ExportNoteEntry {
   correctAnswerText: string
   shortExplanation: string
   noteContent: string
+  noteImages?: readonly QuestionImage[]
   updatedAt: number
 }
 
@@ -128,9 +131,18 @@ export function buildNotesMarkdown(
         `- **Giải thích ngắn:** ${normalizeAiText(entry.shortExplanation.trim(), { flattenSuperSubScripts: true })}`,
       )
     }
-    lines.push(
-      `- **Ghi chú cá nhân:**\n${normalizeAiText(entry.noteContent.trim(), { flattenSuperSubScripts: true })}`,
-    )
+    if (entry.noteContent.trim()) {
+      lines.push(
+        `- **Ghi chú cá nhân:**\n${normalizeAiText(entry.noteContent.trim(), { flattenSuperSubScripts: true })}`,
+      )
+    }
+    if (entry.noteImages && entry.noteImages.length > 0) {
+      lines.push('- **Hình ảnh đính kèm:**')
+      entry.noteImages.forEach((img, imgIdx) => {
+        const alt = img.caption?.trim() || `Ảnh ghi chú ${imgIdx + 1}`
+        lines.push(`  ![${alt}](${img.dataUrl})`)
+      })
+    }
     lines.push('')
   })
 
@@ -147,6 +159,22 @@ export function buildNotesWordHtml(
       const explanationClean = normalizeAiText(entry.shortExplanation.trim(), {
         flattenSuperSubScripts: true,
       })
+      const imagesHtml =
+        entry.noteImages && entry.noteImages.length > 0
+          ? `<div class="note-images">${entry.noteImages
+              .map((img, imgIdx) => {
+                const widthPercent = clampImageWidthPercent(img.widthPercent)
+                const alt = escapeHtml(
+                  img.caption?.trim() || `Ảnh ghi chú ${imgIdx + 1}`,
+                )
+                return `<div class="note-image-item"><img src="${escapeHtml(img.dataUrl)}" alt="${alt}" style="width:${widthPercent}%;max-width:100%;height:auto;" />${
+                  img.caption?.trim()
+                    ? `<div class="note-image-caption">${escapeHtml(img.caption.trim())}</div>`
+                    : ''
+                }</div>`
+              })
+              .join('')}</div>`
+          : ''
       return `
       <div class="note-card">
         <div class="lesson-meta">${index + 1}. ${escapeHtml(entry.lessonTitle)} · ${escapeHtml(entry.subjectName)}${updatedText ? ` · ${escapeHtml(updatedText)}` : ''}</div>
@@ -159,7 +187,8 @@ export function buildNotesWordHtml(
         }
         <div class="note-box">
           <strong>Ghi chú cá nhân:</strong>
-          ${markdownToWordHtml(entry.noteContent.trim())}
+          ${entry.noteContent.trim() ? markdownToWordHtml(entry.noteContent.trim()) : ''}
+          ${imagesHtml}
         </div>
       </div>`
     })
@@ -189,6 +218,9 @@ export function buildNotesWordHtml(
     .md-table th, .md-table td { border: 1px solid #C8BEB0; padding: 4pt 6pt; text-align: left; vertical-align: top; }
     .md-table th { background: #F3EFEA; font-weight: bold; }
     .md-code { background: #F3EFEA; padding: 6pt; font-family: Consolas, monospace; font-size: 10pt; }
+    .note-images { margin-top: 8pt; }
+    .note-image-item { margin-top: 6pt; }
+    .note-image-caption { font-size: 9.5pt; color: #6B635B; font-style: italic; margin-top: 2pt; }
   </style>
 </head>
 <body>

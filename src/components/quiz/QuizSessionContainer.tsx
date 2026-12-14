@@ -29,6 +29,7 @@ export interface QuizSessionContainerProps {
     questionId: string,
     content: string,
     existingNoteId?: string,
+    images?: QuestionImage[],
   ) => void
   onDeleteNote: (noteId: string) => void
 }

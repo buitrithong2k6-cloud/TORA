@@ -1,8 +1,13 @@
 import { useEffect, useState, type ChangeEvent, type ClipboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  clampImageWidthPercent,
   compressImageFileToQuestionImage,
+  extractImageFilesFromClipboard,
+  IMAGE_WIDTH_PRESETS,
   MAX_IMAGES_PER_QUESTION,
+  MAX_IMAGE_WIDTH_PERCENT,
+  MIN_IMAGE_WIDTH_PERCENT,
 } from '../../lib/imageUtils.ts'
 import type { QuestionImage } from '../../types/index.ts'
 import { Button, ErrorBanner, Icon } from '../ui/index.ts'
@@ -11,6 +16,8 @@ export interface QuestionImagesBlockProps {
   images?: readonly QuestionImage[]
   editable?: boolean
   compact?: boolean
+  addLabel?: string
+  helperText?: string
   onChangeImages?: (nextImages: QuestionImage[]) => void
 }
 
@@ -18,6 +25,8 @@ export function QuestionImagesBlock({
   images = [],
   editable = false,
   compact = false,
+  addLabel = 'Chèn ảnh câu hỏi',
+  helperText = 'Chọn ảnh từ máy/iPad hoặc dán ảnh (Ctrl+V) vào đây.',
   onChangeImages,
 }: QuestionImagesBlockProps) {
   const [lightboxImage, setLightboxImage] = useState<QuestionImage | null>(null)
@@ -33,14 +42,15 @@ export function QuestionImagesBlock({
     return () => window.removeEventListener('keydown', handleEsc)
   }, [lightboxImage])
 
-  const canAddMore = editable && Boolean(onChangeImages) && images.length < MAX_IMAGES_PER_QUESTION
+  const canAddMore =
+    editable && Boolean(onChangeImages) && images.length < MAX_IMAGES_PER_QUESTION
 
   const appendFiles = async (files: readonly File[]) => {
     if (!onChangeImages || files.length === 0) return
     setError(null)
     const remainingSlots = MAX_IMAGES_PER_QUESTION - images.length
     if (remainingSlots <= 0) {
-      setError(`Mỗi câu hỏi chỉ hỗ trợ tối đa ${MAX_IMAGES_PER_QUESTION} ảnh minh họa.`)
+      setError(`Chỉ hỗ trợ tối đa ${MAX_IMAGES_PER_QUESTION} ảnh đính kèm.`)
       return
     }
 
@@ -76,16 +86,7 @@ export function QuestionImagesBlock({
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
     if (!canAddMore) return
-    const items = event.clipboardData?.items
-    if (!items) return
-    const imageFiles: File[] = []
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i]
-      if (item && item.type.startsWith('image/')) {
-        const file = item.getAsFile()
-        if (file) imageFiles.push(file)
-      }
-    }
+    const imageFiles = extractImageFilesFromClipboard(event.clipboardData)
     if (imageFiles.length > 0) {
       event.preventDefault()
       void appendFiles(imageFiles)
@@ -108,6 +109,23 @@ export function QuestionImagesBlock({
     )
   }
 
+  const handleUpdateWidth = (imageId: string, nextWidth: number) => {
+    if (!onChangeImages) return
+    const clamped = clampImageWidthPercent(nextWidth)
+    onChangeImages(
+      images.map((img) =>
+        img.id === imageId
+          ? {
+              ...img,
+              ...(clamped < MAX_IMAGE_WIDTH_PERCENT
+                ? { widthPercent: clamped }
+                : { widthPercent: undefined }),
+            }
+          : img,
+      ),
+    )
+  }
+
   if (images.length === 0 && !editable) {
     return null
   }
@@ -115,62 +133,98 @@ export function QuestionImagesBlock({
   return (
     <div className="space-y-2.5" onPaste={handlePaste}>
       {images.length > 0 ? (
-        <div
-          className={`grid gap-2.5 ${
-            images.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
-          }`}
-        >
-          {images.map((img, idx) => (
-            <div
-              key={img.id}
-              className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] overflow-hidden"
-            >
-              <div className="relative group">
-                <button
-                  type="button"
-                  onClick={() => setLightboxImage(img)}
-                  aria-label={`Phóng to ảnh minh họa ${idx + 1}`}
-                  className="block w-full text-left cursor-zoom-in focus:outline-none tora-focus"
-                >
-                  <img
-                    src={img.dataUrl}
-                    alt={img.caption || `Ảnh minh họa câu hỏi ${idx + 1}`}
-                    className={`w-full object-contain bg-[var(--tora-bg-surface)] ${
-                      compact ? 'max-h-44' : 'max-h-72'
-                    }`}
-                  />
-                </button>
-
-                {editable && onChangeImages ? (
+        <div className="space-y-3">
+          {images.map((img, idx) => {
+            const widthPercent = clampImageWidthPercent(img.widthPercent)
+            return (
+              <div
+                key={img.id}
+                className="rounded-[var(--tora-radius-card)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] overflow-hidden"
+              >
+                <div className="relative p-2 bg-[var(--tora-bg-surface)] flex justify-center">
                   <button
                     type="button"
-                    aria-label={`Xóa ảnh minh họa ${idx + 1}`}
-                    onClick={() => handleRemove(img.id)}
-                    className="tora-tap tora-focus absolute top-2 right-2 min-w-[44px] min-h-[44px] rounded-full bg-[var(--tora-bg-surface)]/90 border border-[var(--tora-border-strong)] text-[var(--tora-status-wrong-fg)] hover:bg-[var(--tora-status-wrong-bg)] flex items-center justify-center shadow-sm cursor-pointer"
+                    onClick={() => setLightboxImage(img)}
+                    aria-label={`Phóng to ảnh minh họa ${idx + 1}`}
+                    style={{ width: `${widthPercent}%` }}
+                    className="block max-w-full cursor-zoom-in focus:outline-none tora-focus rounded-[var(--tora-radius-control)] overflow-hidden"
                   >
-                    <Icon name="trash" size={16} />
+                    <img
+                      src={img.dataUrl}
+                      alt={img.caption || `Ảnh minh họa ${idx + 1}`}
+                      className={`w-full h-auto object-contain rounded-[var(--tora-radius-control)] ${
+                        compact ? 'max-h-56' : 'max-h-[460px]'
+                      }`}
+                    />
                   </button>
+
+                  {editable && onChangeImages ? (
+                    <button
+                      type="button"
+                      aria-label={`Xóa ảnh minh họa ${idx + 1}`}
+                      onClick={() => handleRemove(img.id)}
+                      className="tora-tap tora-focus absolute top-2 right-2 min-w-[44px] min-h-[44px] rounded-full bg-[var(--tora-bg-surface)]/95 border border-[var(--tora-border-strong)] text-[var(--tora-status-wrong-fg)] hover:bg-[var(--tora-status-wrong-bg)] flex items-center justify-center shadow-sm cursor-pointer"
+                    >
+                      <Icon name="trash" size={16} />
+                    </button>
+                  ) : null}
+                </div>
+
+                {editable && onChangeImages ? (
+                  <div className="p-2.5 space-y-2 border-t border-[var(--tora-border-subtle)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[12px] font-semibold text-[var(--tora-text-secondary)] tora-mono">
+                        Kích thước: {widthPercent}%
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {IMAGE_WIDTH_PRESETS.map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => handleUpdateWidth(img.id, preset)}
+                            aria-pressed={widthPercent === preset}
+                            className={`tora-tap tora-focus min-h-[34px] px-2.5 rounded-[var(--tora-radius-control)] text-[12px] font-semibold tora-mono border cursor-pointer ${
+                              widthPercent === preset
+                                ? 'border-[var(--tora-accent-primary)] bg-[var(--tora-accent-soft-bg)] text-[var(--tora-accent-fg)]'
+                                : 'border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface)] text-[var(--tora-text-secondary)] hover:bg-[var(--tora-bg-surface-hover)]'
+                            }`}
+                          >
+                            {preset}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <input
+                      type="range"
+                      min={MIN_IMAGE_WIDTH_PERCENT}
+                      max={MAX_IMAGE_WIDTH_PERCENT}
+                      step={5}
+                      value={widthPercent}
+                      onChange={(e) =>
+                        handleUpdateWidth(img.id, Number(e.target.value))
+                      }
+                      aria-label={`Chỉnh kích thước ảnh ${idx + 1}`}
+                      className="w-full accent-[var(--tora-accent-primary)] cursor-pointer"
+                    />
+
+                    <input
+                      type="text"
+                      value={img.caption ?? ''}
+                      onChange={(e) => handleUpdateCaption(img.id, e.target.value)}
+                      placeholder="Chú thích ảnh (tùy chọn)..."
+                      aria-label={`Chú thích ảnh ${idx + 1}`}
+                      className="w-full min-h-[38px] px-2.5 rounded-[var(--tora-radius-control)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface)] text-[12px] text-[var(--tora-text-primary)] placeholder:text-[var(--tora-text-muted)] tora-focus"
+                    />
+                  </div>
+                ) : img.caption ? (
+                  <p className="px-3 py-1.5 text-[12px] text-[var(--tora-text-secondary)] border-t border-[var(--tora-border-subtle)]">
+                    {img.caption}
+                  </p>
                 ) : null}
               </div>
-
-              {editable && onChangeImages ? (
-                <div className="p-2 border-t border-[var(--tora-border-subtle)]">
-                  <input
-                    type="text"
-                    value={img.caption ?? ''}
-                    onChange={(e) => handleUpdateCaption(img.id, e.target.value)}
-                    placeholder="Chú thích ảnh (VD: ECG lúc nhập viện)..."
-                    aria-label={`Chú thích ảnh ${idx + 1}`}
-                    className="w-full min-h-[36px] px-2.5 rounded-[var(--tora-radius-control)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface)] text-[12px] text-[var(--tora-text-primary)] placeholder:text-[var(--tora-text-muted)] tora-focus"
-                  />
-                </div>
-              ) : img.caption ? (
-                <p className="px-3 py-1.5 text-[12px] text-[var(--tora-text-secondary)] border-t border-[var(--tora-border-subtle)]">
-                  {img.caption}
-                </p>
-              ) : null}
-            </div>
-          ))}
+            )
+          })}
         </div>
       ) : null}
 
@@ -178,7 +232,9 @@ export function QuestionImagesBlock({
         <div className="flex flex-wrap items-center gap-2">
           <label
             className={`tora-tap tora-focus inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[var(--tora-radius-control)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] hover:bg-[var(--tora-bg-surface-hover)] text-[13px] font-semibold text-[var(--tora-text-primary)] ${
-              canAddMore && !busy ? 'cursor-pointer' : 'opacity-50 pointer-events-none'
+              canAddMore && !busy
+                ? 'cursor-pointer'
+                : 'opacity-50 pointer-events-none'
             }`}
           >
             <Icon name="image" size={16} />
@@ -187,7 +243,7 @@ export function QuestionImagesBlock({
                 ? 'Đang nén ảnh...'
                 : images.length > 0
                   ? `Thêm ảnh (${images.length}/${MAX_IMAGES_PER_QUESTION})`
-                  : 'Chèn ảnh câu hỏi'}
+                  : addLabel}
             </span>
             <input
               type="file"
@@ -199,7 +255,7 @@ export function QuestionImagesBlock({
             />
           </label>
           <span className="text-[12px] text-[var(--tora-text-muted)]">
-            Hỗ trợ chọn ảnh từ máy/iPad hoặc dán ảnh (Ctrl+V) vào khung này.
+            {helperText}
           </span>
         </div>
       ) : null}

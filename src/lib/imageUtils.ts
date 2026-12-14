@@ -4,6 +4,34 @@ import { createId } from './id.ts'
 export const MAX_IMAGES_PER_QUESTION = 4
 export const MAX_IMAGE_FILE_BYTES = 10 * 1024 * 1024 // 10MB đầu vào trước khi nén
 export const MAX_IMAGE_DIMENSION_PX = 1280
+export const MIN_IMAGE_WIDTH_PERCENT = 25
+export const MAX_IMAGE_WIDTH_PERCENT = 100
+export const IMAGE_WIDTH_PRESETS = [25, 50, 75, 100] as const
+
+export function clampImageWidthPercent(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return MAX_IMAGE_WIDTH_PERCENT
+  }
+  return Math.min(
+    MAX_IMAGE_WIDTH_PERCENT,
+    Math.max(MIN_IMAGE_WIDTH_PERCENT, Math.round(raw)),
+  )
+}
+
+export function extractImageFilesFromClipboard(
+  clipboardData: DataTransfer | null | undefined,
+): File[] {
+  if (!clipboardData?.items) return []
+  const files: File[] = []
+  for (let i = 0; i < clipboardData.items.length; i += 1) {
+    const item = clipboardData.items[i]
+    if (item && item.type.startsWith('image/')) {
+      const file = item.getAsFile()
+      if (file) files.push(file)
+    }
+  }
+  return files
+}
 
 export type ImageCompressResult =
   | { ok: true; image: QuestionImage }

@@ -157,10 +157,15 @@ function parseOptionalImages(raw: unknown): QuestionImage[] | undefined {
       typeof item.caption === 'string' && item.caption.trim()
         ? item.caption.trim()
         : undefined
+    const rawWidth =
+      typeof item.widthPercent === 'number' && Number.isFinite(item.widthPercent)
+        ? Math.min(100, Math.max(25, Math.round(item.widthPercent)))
+        : undefined
     images.push({
       id,
       dataUrl,
       ...(caption ? { caption } : {}),
+      ...(rawWidth !== undefined && rawWidth < 100 ? { widthPercent: rawWidth } : {}),
     })
   })
   return images.length > 0 ? images : undefined

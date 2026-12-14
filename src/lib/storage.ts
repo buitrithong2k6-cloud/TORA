@@ -52,7 +52,10 @@ export function cloneSnapshot(snapshot: ToraDatabaseSnapshot): ToraDatabaseSnaps
       answers: { ...item.answers },
     })),
     savedQuestions: snapshot.savedQuestions.map((item) => ({ ...item })),
-    notes: snapshot.notes.map((item) => ({ ...item })),
+    notes: snapshot.notes.map((item) => ({
+      ...item,
+      ...(item.images ? { images: item.images.map((img) => ({ ...img })) } : {}),
+    })),
   }
 }
 
