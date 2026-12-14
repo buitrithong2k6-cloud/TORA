@@ -211,7 +211,7 @@ export function HomeLibraryView({
                   void handleCopyPrompt()
                 }}
               >
-                {copiedPrompt ? 'Đã sao chép Prompt' : 'Copy Prompt mẫu cho Gemini'}
+                {copiedPrompt ? 'Đã sao chép Prompt' : 'Copy Prompt Skill Gemini'}
               </Button>
               <Button
                 variant="secondary"
@@ -456,7 +456,7 @@ export function HomeLibraryView({
                                   void handleCopyPrompt()
                                 }}
                               >
-                                Copy Prompt mẫu cho Gemini
+                                Copy Prompt Skill Gemini
                               </Button>
                               <Button
                                 variant="secondary"

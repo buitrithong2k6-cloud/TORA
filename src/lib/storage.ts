@@ -42,6 +42,8 @@ export function cloneSnapshot(snapshot: ToraDatabaseSnapshot): ToraDatabaseSnaps
       questions: item.questions.map((q) => ({
         ...q,
         options: q.options.map((opt) => ({ ...opt })),
+        ...(q.source ? { source: { ...q.source } } : {}),
+        ...(q.images ? { images: q.images.map((img) => ({ ...img })) } : {}),
       })),
     })),
     attempts: snapshot.attempts.map((item) => ({

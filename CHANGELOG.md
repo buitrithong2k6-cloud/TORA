@@ -4,6 +4,12 @@ Mọi cột mốc phát triển và lịch sử task cũ của dự án TORA đ�
 
 ## [Unreleased]
 
+### Added
+- **Chuẩn MinMin, Mức độ & Nguồn trích dẫn:** Mở rộng schema câu hỏi (`origin`, `level`, `basedOn`, `trapNote`, `source`, `images`, tương thích ngược 100% với JSON cũ), hiển thị huy hiệu `MinMin`/`Phát triển thêm`, mức độ, hộp cảnh báo bẫy `trapNote` và khối nguồn `source` (lọc URL chỉ chấp nhận `http`/`https`) **chỉ sau khi chọn đáp án** qua [`QuestionFeedbackMeta.tsx`](./src/components/quiz/QuestionFeedbackMeta.tsx).
+- **Import nối tiếp 50 câu/lần:** Thêm chế độ **"Import nối tiếp vào bài có sẵn"** trong [`ImportLessonModal.tsx`](./src/components/library/ImportLessonModal.tsx) và `parseLessonAppendJson` trong [`lessonParser.ts`](./src/lib/lessonParser.ts) (tự bóc dòng kiểm tra + code fence, gộp `sections` mới, lọc trùng `question.id`, bảo toàn câu cũ/ghi chú/câu đã lưu).
+- **Ảnh minh họa câu hỏi & Lightbox:** Thêm [`imageUtils.ts`](./src/lib/imageUtils.ts) (nén/resize client-side tối đa `1280px`, giới hạn `4 ảnh/câu`) và [`QuestionImagesBlock.tsx`](./src/components/quiz/QuestionImagesBlock.tsx) cho phép chọn ảnh từ máy/iPad hoặc dán (`Ctrl+V`), phóng to Lightbox (`z-[1000]`) và xóa ảnh ngay trong `QuizReadingView` và `EditLessonModal`.
+- **Gemini Skill `tora-quiz-builder` & AI trích nguồn:** Nâng cấp [`prompts.ts`](./src/lib/prompts.ts) với hướng dẫn Skill 2 bước (50 câu/lần, vá mâu thuẫn lệch giáo trình, giữ nguyên `A–E`) và ép `AiDrawer`, `TermLookupPopover`, `LessonSummaryView` ưu tiên giáo trình + luôn kết thúc bằng mục `📚 Nguồn:`.
+
 ### Fixed
 - Sửa lỗi hiển thị Markdown thô (`###`, `|---|`, `**...**`, `* **...**`) trong Ghi chú câu hỏi (`QuestionNotePanel`), Kho Ghi chú (`NotesHubView`) và file xuất Word `.doc` (`exportNotes.ts`) bằng [`RichAiText`](./src/components/ui/RichAiText.tsx) và parser Markdown/LaTeX.
 - Sửa lỗi hiển thị Markdown thô (bảng `|...|`, `**in đậm**`, `*in nghiêng*`, trích dẫn `>`, danh sách) và mã LaTeX/HTML entity (`$\rightarrow$`, `\ge`, `\le`, `&gt;`, `&lt;`, `Ca^{2+}`, `H_2O`...) trong phản hồi AI tại `AiDrawer`, `TermLookupPopover` và `LessonSummaryView` bằng [`normalizeAiText`](./src/lib/aiFormat.ts) và [`RichAiText`](./src/components/ui/RichAiText.tsx).

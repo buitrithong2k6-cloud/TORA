@@ -10,10 +10,16 @@ import type {
   AttemptAnswer,
   Lesson,
   Question,
+  QuestionImage,
   QuestionOptionKey,
 } from '../../types/index.ts'
 import { Badge, Button, Card, ConfirmModal, Icon } from '../ui/index.ts'
+import {
+  QuestionFeedbackBadges,
+  QuestionTrapAndSourceBlock,
+} from './QuestionFeedbackMeta.tsx'
 import { QuestionGridSheet, QuestionNumberGrid } from './QuestionGridSheet.tsx'
+import { QuestionImagesBlock } from './QuestionImagesBlock.tsx'
 
 export interface QuizReadingViewProps {
   lesson: Lesson
@@ -29,6 +35,7 @@ export interface QuizReadingViewProps {
   onStartFreshAttempt: (nextAttempt: Attempt) => void
   onToggleSaved: (questionId: string) => void
   onAskAi: (question: Question) => void
+  onUpdateQuestionImages?: (questionId: string, images: QuestionImage[]) => void
   onCurrentQuestionChange?: (question: Question | null) => void
 }
 
@@ -46,6 +53,7 @@ export function QuizReadingView({
   onStartFreshAttempt,
   onToggleSaved,
   onAskAi,
+  onUpdateQuestionImages,
   onCurrentQuestionChange,
 }: QuizReadingViewProps) {
   const [currentIndex, setCurrentIndex] = useState<number>(() => {
@@ -57,6 +65,7 @@ export function QuizReadingView({
   const [gridOpen, setGridOpen] = useState<boolean>(false)
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState<boolean>(false)
   const [confirmRedoAllOpen, setConfirmRedoAllOpen] = useState<boolean>(false)
+  const [imageEditorQuestionId, setImageEditorQuestionId] = useState<string | null>(null)
 
   const attemptRef = useRef<Attempt>(attempt)
   useEffect(() => {
@@ -422,6 +431,23 @@ export function QuizReadingView({
                 {currentQuestion.prompt}
               </div>
 
+              {(currentQuestion.images && currentQuestion.images.length > 0) ||
+              imageEditorQuestionId === currentQuestion.id ? (
+                <QuestionImagesBlock
+                  images={currentQuestion.images}
+                  editable={
+                    Boolean(onUpdateQuestionImages) &&
+                    imageEditorQuestionId === currentQuestion.id
+                  }
+                  onChangeImages={
+                    onUpdateQuestionImages
+                      ? (nextImages) =>
+                          onUpdateQuestionImages(currentQuestion.id, nextImages)
+                      : undefined
+                  }
+                />
+              ) : null}
+
               <div className="space-y-2.5" role="radiogroup" aria-label={`Phương án câu ${safeIndex + 1}`}>
                 {currentQuestion.options.map((opt) => {
                   const isSelected = currentAnswer?.selectedKey === opt.key
@@ -516,6 +542,8 @@ export function QuizReadingView({
                     </Badge>
                   </div>
 
+                  <QuestionFeedbackBadges question={currentQuestion} />
+
                   {currentQuestion.explanation ? (
                     <p className="text-[14px] sm:text-[15px] leading-[1.6] text-[var(--tora-text-primary)]">
                       {currentQuestion.explanation}
@@ -539,6 +567,8 @@ export function QuizReadingView({
                       )}
                     </ul>
                   ) : null}
+
+                  <QuestionTrapAndSourceBlock question={currentQuestion} />
                 </div>
               ) : null}
 
@@ -547,6 +577,28 @@ export function QuizReadingView({
                   <Badge tone="neutral" mono>
                     Ghi chú: {noteCountForQuestion(currentQuestion.id)}
                   </Badge>
+                  {onUpdateQuestionImages ? (
+                    <Button
+                      variant={
+                        imageEditorQuestionId === currentQuestion.id
+                          ? 'secondary'
+                          : 'ghost'
+                      }
+                      size="md"
+                      leftIcon={<Icon name="image" size={16} />}
+                      onClick={() =>
+                        setImageEditorQuestionId((prev) =>
+                          prev === currentQuestion.id ? null : currentQuestion.id,
+                        )
+                      }
+                    >
+                      {imageEditorQuestionId === currentQuestion.id
+                        ? 'Xong ảnh'
+                        : currentQuestion.images && currentQuestion.images.length > 0
+                          ? `Sửa ảnh (${currentQuestion.images.length})`
+                          : 'Chèn ảnh'}
+                    </Button>
+                  ) : null}
                 </div>
 
                 {attempt.mode === 'practice' || attempt.status === 'completed' ? (

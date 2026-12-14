@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { parseLessonJson } from '../lib/lessonParser.ts'
-import { buildGeminiLessonPrompt } from '../lib/prompts.ts'
+import { computeResizedDimensions } from '../lib/imageUtils.ts'
+import {
+  parseLessonAppendJson,
+  parseLessonJson,
+  sanitizeHttpUrl,
+} from '../lib/lessonParser.ts'
+import {
+  buildAiQuestionPrompt,
+  buildGeminiLessonPrompt,
+  buildTermLookupPrompt,
+} from '../lib/prompts.ts'
 
 describe('parseLessonJson', () => {
   it('parses valid schemaVersion 1 JSON (including markdown code fences)', () => {
@@ -36,6 +45,58 @@ describe('parseLessonJson', () => {
     expect(result.lesson.questions).toHaveLength(1)
     expect(result.lesson.questions[0]?.correctKey).toBe('A')
     expect(result.lesson.createdAt).toBe(12345)
+  })
+
+  it('parses MinMin metadata, trapNote, source (sanitizing unsafe URLs) and leading check line', () => {
+    const raw = `Đợt 1/2 · 1 câu · q-1 -> q-1 · 1 câu MinMin · 0 lỗi
+\`\`\`json
+{
+  "schemaVersion": 1,
+  "title": "Suy tim",
+  "sections": [
+    { "id": "sec-1", "title": "Chẩn đoán", "summary": "Tiêu chuẩn Framingham." }
+  ],
+  "questions": [
+    {
+      "id": "q-1",
+      "sectionId": "sec-1",
+      "origin": "minmin",
+      "level": "van-dung",
+      "basedOn": "q-0",
+      "prompt": "Tiêu chuẩn chính Framingham?",
+      "options": [
+        { "key": "A", "text": "Khó thở kịch phát về đêm" },
+        { "key": "B", "text": "Phù mắt cá chân" }
+      ],
+      "correctKey": "A",
+      "explanation": "Khó thở kịch phát về đêm là tiêu chuẩn chính.",
+      "trapNote": "Cẩn thận biến thể hỏi tiêu chuẩn phụ.",
+      "source": {
+        "type": "ngoai",
+        "citation": "ESC Guidelines 2021",
+        "quote": "Paroxysmal nocturnal dyspnoea is a major criterion.",
+        "url": "javascript:alert(1)"
+      }
+    }
+  ]
+}
+\`\`\``
+
+    const result = parseLessonJson(raw)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const q = result.lesson.questions[0]
+    expect(q?.origin).toBe('minmin')
+    expect(q?.level).toBe('van-dung')
+    expect(q?.basedOn).toBe('q-0')
+    expect(q?.trapNote).toContain('biến thể')
+    expect(q?.source?.type).toBe('ngoai')
+    expect(q?.source?.citation).toBe('ESC Guidelines 2021')
+    expect(q?.source?.url).toBeUndefined()
+    expect(sanitizeHttpUrl('https://www.who.int/health-topics')).toBe(
+      'https://www.who.int/health-topics',
+    )
+    expect(sanitizeHttpUrl('javascript:alert(1)')).toBeUndefined()
   })
 
   it('supports backward compatibility when schemaVersion, sections, question.id and option.explanation are omitted', () => {
@@ -88,6 +149,81 @@ describe('parseLessonJson', () => {
     expect(first.lesson.id).not.toBe(second.lesson.id)
   })
 
+  it('appends batch 2 questions without title, skips duplicate IDs, and merges new sections immutably', () => {
+    const initial = parseLessonJson(
+      JSON.stringify({
+        title: 'Viêm tụy cấp',
+        sections: [{ id: 'sec-1', title: 'Chẩn đoán', summary: 'Tiêu chuẩn Atlanta' }],
+        questions: [
+          {
+            id: 'q-1',
+            sectionId: 'sec-1',
+            prompt: 'Câu 1',
+            options: [
+              { key: 'A', text: 'A1' },
+              { key: 'B', text: 'B1' },
+            ],
+            correctKey: 'A',
+            explanation: 'E1',
+          },
+        ],
+      }),
+      { now: 1000 },
+    )
+    expect(initial.ok).toBe(true)
+    if (!initial.ok) return
+
+    const batch2Raw = `Đợt 2/2 · 2 câu · q-1 -> q-2 · 1 câu MinMin · 0 lỗi
+\`\`\`json
+{
+  "schemaVersion": 1,
+  "sections": [
+    { "id": "sec-2", "title": "Điều trị", "summary": "Bù dịch sớm" }
+  ],
+  "questions": [
+    {
+      "id": "q-1",
+      "sectionId": "sec-1",
+      "prompt": "Câu 1 trùng",
+      "options": [
+        { "key": "A", "text": "A1" },
+        { "key": "B", "text": "B1" }
+      ],
+      "correctKey": "A",
+      "explanation": "E1"
+    },
+    {
+      "id": "q-2",
+      "sectionId": "sec-2",
+      "origin": "generated",
+      "level": "van-dung-cao",
+      "prompt": "Câu 2 tình huống",
+      "options": [
+        { "key": "A", "text": "A2" },
+        { "key": "B", "text": "B2" }
+      ],
+      "correctKey": "B",
+      "explanation": "E2"
+    }
+  ]
+}
+\`\`\``
+
+    const appended = parseLessonAppendJson(batch2Raw, initial.lesson, { now: 2000 })
+    expect(appended.ok).toBe(true)
+    if (!appended.ok) return
+
+    expect(appended.addedCount).toBe(1)
+    expect(appended.skippedDuplicateIds).toEqual(['q-1'])
+    expect(appended.addedSectionCount).toBe(1)
+    expect(appended.updatedLesson.questions).toHaveLength(2)
+    expect(appended.updatedLesson.questions[1]?.order).toBe(2)
+    expect(appended.updatedLesson.questions[1]?.sectionId).toBe('sec-2')
+    // Immutability: original lesson untouched
+    expect(initial.lesson.questions).toHaveLength(1)
+    expect(initial.lesson.sections).toHaveLength(1)
+  })
+
   it('rejects invalid JSON or mismatched correctKey with clear errors', () => {
     const syntaxErr = parseLessonJson('{ bad json')
     expect(syntaxErr.ok).toBe(false)
@@ -113,10 +249,56 @@ describe('parseLessonJson', () => {
     expect(mismatchErr.errors.some((e) => e.includes('correctKey'))).toBe(true)
   })
 
-  it('builds non-empty Gemini lesson prompt matching schemaVersion 1', () => {
-    const prompt = buildGeminiLessonPrompt()
-    expect(prompt).toContain('"schemaVersion": 1')
-    expect(prompt).toContain('"sections"')
-    expect(prompt).toContain('"correctKey"')
+  it('builds tora-quiz-builder Skill prompt (50 questions/batch) and AI source-citation prompts', () => {
+    const skillPrompt = buildGeminiLessonPrompt()
+    expect(skillPrompt).toContain('name: tora-quiz-builder')
+    expect(skillPrompt).toContain('50 câu/lần')
+    expect(skillPrompt).toContain('"schemaVersion": 1')
+    expect(skillPrompt).toContain('"trapNote"')
+    expect(skillPrompt).toContain('"source"')
+
+    const aiPrompt = buildAiQuestionPrompt({
+      question: {
+        id: 'q-1',
+        order: 1,
+        sectionId: 'sec-1',
+        prompt: 'Câu hỏi test',
+        options: [
+          { key: 'A', text: 'Đáp án A' },
+          { key: 'B', text: 'Đáp án B' },
+        ],
+        correctKey: 'A',
+        explanation: 'Giải thích',
+        origin: 'minmin',
+        trapNote: 'Bẫy từ khóa',
+        source: {
+          type: 'giao-trinh',
+          citation: 'Giáo trình Nội khoa, tr. 50',
+          quote: 'Trích nguyên văn.',
+        },
+      },
+      userMessage: 'Giải thích cơ chế?',
+    })
+    expect(aiPrompt).toContain('Giáo trình Nội khoa, tr. 50')
+    expect(aiPrompt).toContain('Bẫy từ khóa')
+    expect(aiPrompt).toContain('📚 Nguồn:')
+
+    const termPrompt = buildTermLookupPrompt({
+      term: 'Khó thở kịch phát về đêm',
+      source: { type: 'giao-trinh', citation: 'Nội khoa, tr. 12' },
+    })
+    expect(termPrompt).toContain('Nội khoa, tr. 12')
+    expect(termPrompt).toContain('📚 Nguồn:')
+  })
+
+  it('resizes large image dimensions proportionally while preserving small ones', () => {
+    expect(computeResizedDimensions(2560, 1280, 1280)).toEqual({
+      width: 1280,
+      height: 640,
+    })
+    expect(computeResizedDimensions(800, 600, 1280)).toEqual({
+      width: 800,
+      height: 600,
+    })
   })
 })

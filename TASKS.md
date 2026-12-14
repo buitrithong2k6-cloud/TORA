@@ -4,10 +4,11 @@
 
 ## Đang thực hiện / Tiếp theo (Next)
 
-- (Đã hoàn thành toàn bộ danh sách công việc MVP & các đợt nâng cấp hiện tại.)
+- (Đã hoàn thành toàn bộ danh sách công việc hiện tại.)
 
 ## Hoàn thành gần nhất (Recent Completed — tối đa 10)
 
+- [x] Nâng cấp chuẩn MinMin (`origin`, `level`, `basedOn`, `trapNote`, `source`), **Import nối tiếp** (50 câu/lần, lọc trùng ID), **Chèn/Dán ảnh minh họa câu hỏi** kèm Lightbox (`QuestionImagesBlock` + `imageUtils.ts`), **Prompt Skill `tora-quiz-builder`** 2 bước và ép AI trong app ưu tiên giáo trình + trích `📚 Nguồn:`.
 - [x] Chuẩn hóa hiển thị Markdown & ký hiệu LaTeX/HTML (`RichAiText` + `aiFormat.ts`) cho `AiDrawer`, `TermLookupPopover`, `LessonSummaryView`, Ghi chú câu hỏi, Kho Ghi chú và file xuất Word `.doc`.
 - [x] Chuyển `AiDrawer` sang mặc định dùng tier `fast` (`3.1-flash-lite` → `3.5-flash-lite`), tự động dò `ListModels` (cache 5 phút), bỏ qua `404` tức thì và nhảy thẳng `flash-lite` khi model nặng quá giờ.
 - [x] Nâng cấp `src/lib/geminiClient.ts` theo kiến trúc Client-side BYOK chuẩn `NEWone` (`?key=...`, khóa lưu riêng `tora_gemini_api_key`, chuỗi `TIER_MODEL_KEYWORDS`, deadline `15s/30s/35s`, `500ms` backoff, `callGeminiJson`, hiển thị `model · latencyMs`).
@@ -17,4 +18,3 @@
 - [x] Xây dựng `AiDrawer` (`z-[800]`, không `role="dialog"`), `TermLookupPopover` (`z-[900]`, nút nổi `Tra thuật ngữ` trên iPad/Safari) và CRUD Ghi chú câu hỏi (thêm/sửa/xóa có xác nhận).
 - [x] Xây dựng màn hình Pre-Start, Màn hình Làm bài (`practice` & `exam`), Thanh tiến độ + Bảng ký hiệu câu + Phím tắt + Lưu nháp tự động.
 - [x] Xây dựng Trang chủ Bento Grid, Cây Thư mục 2 cấp (xóa thư mục bảo toàn bài, sửa/xóa bài, bài mẫu Y khoa), Import JSON (tạo môn mới tại chỗ, copy prompt) & Cài đặt / Backup.
-- [x] Xây dựng lớp Domain Types (`src/types/`), IndexedDB Storage Adapter (`try/catch` + fallback) và JSON Lesson Parser + Gemini Prompt Generator (`src/lib/`), kèm unit test.

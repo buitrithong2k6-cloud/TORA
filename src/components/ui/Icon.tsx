@@ -37,6 +37,8 @@ export type IconName =
   | 'folder-plus'
   | 'arrow-left'
   | 'arrow-right'
+  | 'image'
+  | 'external-link'
 
 export interface IconProps {
   name: IconName
@@ -206,6 +208,20 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
   ),
   'arrow-left': <path d="M19 12H5m0 0 6 6m-6-6 6-6" />,
   'arrow-right': <path d="M5 12h14m0 0-6 6m6-6-6-6" />,
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="m21 15-4.5-4.5a1.5 1.5 0 0 0-2.1 0L7 18" />
+    </>
+  ),
+  'external-link': (
+    <>
+      <path d="M14 4h6v6" />
+      <path d="M10 14 20 4" />
+      <path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+    </>
+  ),
 }
 
 export function Icon({ name, size = 20, className = '', filled = false }: IconProps) {

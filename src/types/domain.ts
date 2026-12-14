@@ -23,6 +23,23 @@ export interface QuestionOption {
   explanation?: string
 }
 
+export type QuestionOrigin = 'minmin' | 'generated'
+export type QuestionLevel = 'nho' | 'hieu' | 'van-dung' | 'van-dung-cao'
+export type QuestionSourceType = 'giao-trinh' | 'slide' | 'minmin' | 'ngoai'
+
+export interface QuestionSource {
+  type: QuestionSourceType
+  citation: string
+  quote?: string
+  url?: string
+}
+
+export interface QuestionImage {
+  id: string
+  dataUrl: string
+  caption?: string
+}
+
 export interface Question {
   id: string
   order: number
@@ -31,6 +48,12 @@ export interface Question {
   options: QuestionOption[]
   correctKey: QuestionOptionKey
   explanation: string
+  origin?: QuestionOrigin
+  level?: QuestionLevel
+  basedOn?: string
+  trapNote?: string
+  source?: QuestionSource
+  images?: QuestionImage[]
 }
 
 export interface Lesson extends BaseEntity {

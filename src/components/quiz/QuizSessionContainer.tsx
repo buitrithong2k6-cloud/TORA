@@ -3,6 +3,7 @@ import type {
   Attempt,
   Lesson,
   Question,
+  QuestionImage,
   QuestionNote,
 } from '../../types/index.ts'
 import { AiDrawer } from './AiDrawer.tsx'
@@ -18,6 +19,7 @@ export interface QuizSessionContainerProps {
   passThreshold: number
   apiKey: string
   onExitToLibrary: () => void
+  onUpdateLesson: (updated: Lesson) => void
   onUpdateAttempt: (updated: Attempt) => void
   onCompleteAttempt: (completed: Attempt) => void
   onStartFreshAttempt: (nextAttempt: Attempt) => void
@@ -39,6 +41,7 @@ export function QuizSessionContainer({
   passThreshold,
   apiKey,
   onExitToLibrary,
+  onUpdateLesson,
   onUpdateAttempt,
   onCompleteAttempt,
   onStartFreshAttempt,
@@ -52,6 +55,27 @@ export function QuizSessionContainer({
   const targetSection = aiQuestion
     ? lesson.sections.find((sec) => sec.id === aiQuestion.sectionId)
     : undefined
+
+  const lookupQuestion = activeQuestion ?? aiQuestion
+  const lookupSection = lookupQuestion
+    ? lesson.sections.find((sec) => sec.id === lookupQuestion.sectionId)
+    : undefined
+
+  const handleUpdateQuestionImages = (
+    questionId: string,
+    images: QuestionImage[],
+  ) => {
+    const updatedLesson: Lesson = {
+      ...lesson,
+      questions: lesson.questions.map((q) =>
+        q.id === questionId
+          ? { ...q, ...(images.length > 0 ? { images } : { images: undefined }) }
+          : q,
+      ),
+      updatedAt: Date.now(),
+    }
+    onUpdateLesson(updatedLesson)
+  }
 
   return (
     <>
@@ -82,6 +106,7 @@ export function QuizSessionContainer({
         onStartFreshAttempt={onStartFreshAttempt}
         onToggleSaved={onToggleSaved}
         onAskAi={setAiQuestion}
+        onUpdateQuestionImages={handleUpdateQuestionImages}
         onCurrentQuestionChange={setActiveQuestion}
       />
 
@@ -99,8 +124,10 @@ export function QuizSessionContainer({
 
       <TermLookupPopover
         apiKey={apiKey}
-        activeQuestionId={activeQuestion?.id ?? aiQuestion?.id ?? null}
-        contextPrompt={activeQuestion?.prompt ?? aiQuestion?.prompt}
+        activeQuestionId={lookupQuestion?.id ?? null}
+        contextPrompt={lookupQuestion?.prompt}
+        sectionSummary={lookupSection?.summary}
+        source={lookupQuestion?.source}
         onAddToNote={(questionId, content) => {
           onSaveNote(lesson.id, questionId, content)
         }}

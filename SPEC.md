@@ -1,6 +1,6 @@
 # SPEC.md — Đặc tả sản phẩm TORA
 
-> **Trạng thái hiện tại:** Đã hoàn thiện toàn bộ tính năng MVP theo đặc tả (**Warm Paper × Warm Amber × Espresso Charcoal**): dữ liệu Local-first IndexedDB, Thư viện 2 cấp, Nạp/Sửa/Xóa đề, Pre-Start & Làm bài (`practice`/`exam`), AI Drawer `z-[800]`, Tra thuật ngữ Y khoa `z-[900]`, Tổng kết bài học và Kho Ghi chú xuất Word/Markdown.
+> **Trạng thái hiện tại:** Đã hoàn thiện MVP và **Đợt nâng cấp Chuẩn MinMin, Import nối tiếp, Ảnh minh họa câu hỏi & AI trích nguồn chuẩn** (**Warm Paper × Warm Amber × Espresso Charcoal**).
 
 ---
 
@@ -8,11 +8,12 @@
 
 - **Tên dự án:** **TORA**
 - **Định vị:** Ứng dụng web luyện tập câu hỏi trắc nghiệm cá nhân (ưu tiên học thuật / Y khoa) theo kiến trúc **Local-first** (chạy hoàn toàn trên trình duyệt, không cần backend, triển khai tĩnh trên GitHub Pages).
-- **Quy trình tạo học liệu của người dùng:**
-  1. Tổng hợp giáo trình/lý thuyết bằng **NotebookLM**.
-  2. Lấy bộ câu hỏi trắc nghiệm môn học (VD: từ nguồn ôn tập / đề cũ).
-  3. Dùng nút **"Copy Prompt mẫu cho Gemini"** trong TORA → gửi kèm tài liệu NotebookLM & câu hỏi cho **Gemini** để sinh tệp JSON chuẩn.
-  4. Nạp tệp JSON vào **TORA** để luyện tập, ghi chú thuật ngữ Y khoa và nhận đánh giá điểm yếu theo từng phần giáo trình.
+- **Giới hạn MCP / NotebookLM & Giải pháp nhúng ngữ cảnh:** Do TORA là ứng dụng Web tĩnh thuần client-side (không có backend / không chạy được MCP server trên trình duyệt, và NotebookLM cá nhân chưa có API công khai), AI bên trong TORA không truy vấn trực tiếp NotebookLM. Thay vào đó, **trích dẫn giáo trình (`source`), tóm tắt mục (`sections[].summary`) và lưu ý đánh lừa (`trapNote`) được nhúng trực tiếp vào tệp JSON** khi tạo bài bằng Gemini Skill để AI trong app ưu tiên trích nguồn chuẩn từ chính dữ liệu bài học.
+- **Quy trình tạo học liệu của người dùng (với Gemini Skill):**
+  1. Gom **Giáo trình môn học**, **Slide bài học** và **MinMin** (bộ câu hỏi trắc nghiệm đã có đáp án từ đề thi bộ môn) vào Notebook / cuộc trò chuyện Gemini có gắn **TORA Quiz Skill**.
+  2. **Bước 1 (Phân tích & Hỏi ý):** Skill phân tích độ phủ giữa MinMin và giáo trình, phát hiện câu trùng/biến thể dễ đánh lừa, câu có hình/bảng, câu lệch giáo trình, rồi lập bảng và hỏi 3 câu có phương án mặc định để người dùng chốt số lượng (thường 50–100 câu) và phân bố mức độ.
+  3. **Bước 2 (Xuất JSON từng đợt tối đa 50 câu):** Skill xuất 1 dòng kiểm tra + 1 khối JSON thuần mỗi lần tối đa **50 câu** (Đợt 1 đầy đủ `sections` + 50 câu đầu; các đợt sau nối tiếp `id`).
+  4. **Nạp vào TORA:** Phần 1 tạo bài học mới; các phần sau dùng chế độ **"Import nối tiếp vào bài có sẵn"** để ghép liền mạch vào cùng một bài học.
 - **Stack kỹ thuật:** React 19 + TypeScript (strict, `0 any`) + Vite + Tailwind CSS v4 + Vitest.
 - **Hệ thiết kế:** Tuân thủ toàn bộ token `--tora-*`, typography, chuẩn 60fps và 5 trạng thái UX trong [DESIGN.md](./DESIGN.md) (Light Mode Warm Paper `#FAF8F5` + Dark Mode Espresso Charcoal `#141311` / `#1E1C19` + Primary CTA Warm Amber `#D97706`).
 
@@ -26,6 +27,13 @@
 | **Thư mục con** | `Folder` (`parentId: string`) | Thư mục cấp 2 tùy chọn nằm trong Môn học (VD: *Chương 1*, *Giữa kỳ*). Không cho phép cấp 3. |
 | **Bài học / Bộ đề** | `Lesson` | 1 bài tập trắc nghiệm nạp từ JSON, gồm danh sách câu hỏi (`questions`) và mục lục tóm tắt giáo trình (`sections`). |
 | **Mục giáo trình** | `LessonSection` | Một phần/chương lý thuyết của bài học (`id`, `title`, `summary`). **Ẩn khi đang làm câu hỏi**, chỉ hiện sau khi đã chọn đáp án hoặc nộp bài. |
+| **Câu MinMin** | `origin: 'minmin'` | Câu hỏi chuẩn từ đề thi / bộ ôn tập MinMin của bộ môn, giữ nguyên văn từ ngữ và đáp án chuẩn chấm thi hiện tại (huy hiệu chỉ hiện sau khi chọn đáp án). |
+| **Câu phát triển thêm** | `origin: 'generated'` | Câu hỏi do Gemini Skill tạo thêm từ giáo trình/slide để phủ đều toàn bộ bài học, hoặc phát triển tình huống vận dụng/vận dụng cao bám sát câu gốc MinMin (`basedOn`). |
+| **Mức độ câu hỏi** | `QuestionLevel` | Phân loại nhận thức: `nho` (Nhớ), `hieu` (Thông hiểu), `van-dung` (Vận dụng), `van-dung-cao` (Vận dụng cao). Ẩn khi đang làm câu hỏi. |
+| **Lưu ý dễ nhầm / Bẫy** | `trapNote` | Ghi chú biến thể câu hỏi tương tự trong MinMin (đã gộp), bẫy từ khóa (`ngoại trừ`, `đặc hiệu nhất` vs `thường gặp nhất`) hoặc cảnh báo `⚠ Lệch giáo trình: ...`. Chỉ hiện sau khi chọn đáp án. |
+| **Nguồn trích dẫn** | `QuestionSource` | Thông tin nguồn gắn theo câu (`type`: `giao-trinh` \| `slide` \| `minmin` \| `ngoai`, `citation`, `quote`, `url`). Nguồn ngoài bắt buộc thuộc tổ chức/tài liệu uy tín, ghi đủ năm và URL nếu có. |
+| **Ảnh minh họa câu hỏi** | `QuestionImage` | Hình ảnh (ECG, X-quang, sơ đồ, bảng) người dùng tự chèn/dán trực tiếp vào câu hỏi ngay trong TORA, nén phía client và lưu cục bộ trong IndexedDB. |
+| **Import nối tiếp** | `LessonAppendPayload` | Chế độ nạp thêm các phần JSON kế tiếp (VD: câu 51–100) vào một bài học đã có, tự lọc trùng `question.id` và giữ nguyên bài cũ, ghi chú, câu đã lưu. |
 | **Lượt làm bài** | `Attempt` | Một phiên làm bài gắn với 1 `lessonId` cụ thể (chế độ `practice` hoặc `exam`), tự động lưu nháp sau mỗi câu. |
 | **Câu đã lưu** | `SavedQuestion` | Câu hỏi được đánh dấu để ôn tập lại, gắn với `(lessonId, questionId)`, bảo toàn khi làm lại bài. |
 | **Ghi chú câu hỏi** | `QuestionNote` | Ghi chú cá nhân cho từng câu hỏi (hỗ trợ Thêm / Chỉnh sửa / Xóa có xác nhận), bảo toàn khi làm lại bài và xuất được ra file Word/Markdown. |
@@ -34,23 +42,25 @@
 
 ---
 
-## 3. Phạm vi MVP (Must-have vs Out-of-scope)
+## 3. Phạm vi tính năng (Scope & Rules)
 
-### 3.1. Trong phạm vi MVP (Must-have)
+### 3.1. Tính năng cốt lõi & Đợt nâng cấp MinMin / Nguồn chuẩn / Ảnh câu hỏi
 
 1. **Trang chủ & Cây Thư mục 2 cấp (`Home / Library`):**
    - Bố cục Bento Grid hiển thị danh sách **Môn học** (thư mục cấp 1).
    - Bấm vào Môn học hiển thị Thư mục con (nếu có) và danh sách Bài học thuộc môn đó.
-   - Môn học / thư mục chưa có bài hiển thị **Empty State** rõ ràng kèm CTA *"Nạp file JSON"* và *"Copy Prompt mẫu cho Gemini"*.
+   - Môn học / thư mục chưa có bài hiển thị **Empty State** rõ ràng kèm CTA *"Nạp file JSON"* và *"Copy Prompt Skill Gemini"*.
    - Empty State có thêm nút **"Dùng thử bài mẫu Y khoa"** (tạo môn *Nội khoa* + bài mẫu *Tim mạch*).
-   - **Quản lý bài tập:** menu mỗi bài có **Sửa** (đổi tên, mô tả, chuyển thư mục, sửa nội dung câu hỏi; giữ nguyên `question.id` để bảo toàn ghi chú/câu đã lưu) và **Xóa** (hộp xác nhận, xóa kèm lượt làm/câu đã lưu/ghi chú của bài đó).
+   - **Quản lý bài tập:** menu mỗi bài có **Sửa** (`EditLessonModal`: đổi tên, mô tả, chuyển thư mục, sửa câu hỏi, **chèn/xóa ảnh minh họa cho từng câu**, giữ nguyên `question.id` để bảo toàn ghi chú/câu đã lưu) và **Xóa** (hộp xác nhận, xóa kèm lượt làm/câu đã lưu/ghi chú của bài đó).
    - Thao tác thư mục: Tạo mới, Đổi tên, Xóa (có hộp thoại xác nhận). **Xóa thư mục luôn bảo toàn 100% bài học bên trong** (bài trong thư mục con chuyển lên Môn học cha; bài trong Môn học cha chuyển sang mục *Chưa phân loại*).
 
-2. **Nạp đề JSON & Prompt mẫu cho Gemini (`Import JSON`):**
-   - Màn Nạp JSON cho chọn môn/thư mục có sẵn **hoặc gõ tên môn mới ngay tại chỗ** (để trống = *Chưa phân loại*).
-   - Hỗ trợ chọn file `.json` hoặc dán trực tiếp chuỗi JSON, chọn Môn học / Thư mục con đích.
-   - Nút **"Copy Prompt mẫu cho Gemini"** tích hợp sẵn để tạo JSON đúng chuẩn `schemaVersion: 1` từ tài liệu NotebookLM + danh sách câu hỏi.
-   - **Quy tắc trùng lặp:** Mỗi lần nạp luôn sinh `id` mới thành **một bài học độc lập** (không ghi đè bài cũ).
+2. **Nạp đề JSON, Import nối tiếp & Prompt Skill cho Gemini (`Import JSON`):**
+   - Hỗ trợ **2 chế độ nạp** trong `ImportLessonModal`:
+     - **Tạo bài học mới:** chọn môn/thư mục có sẵn hoặc gõ tên môn mới ngay tại chỗ (để trống = *Chưa phân loại*), luôn sinh `Lesson.id` mới độc lập.
+     - **Import nối tiếp vào bài có sẵn:** chọn một bài học đang có trong thư viện để nạp các phần JSON tiếp theo (VD: đợt 2 gồm `q-51`..`q-100`). Chấp nhận JSON chỉ có `questions` (không bắt buộc lặp lại `title`/`sections`), tự động bỏ qua `question.id` trùng với câu đã có trong bài, hợp nhất `sections` mới nếu có, nối tiếp `order` và giữ nguyên 100% câu cũ, ghi chú, câu đã lưu; báo tóm tắt số câu đã thêm / số câu trùng đã bỏ qua.
+   - Nút **"Copy Prompt Skill Gemini"** cung cấp trọn bộ hướng dẫn `tora-quiz-builder` 2 bước:
+     - Bước 1: kiểm tra nguồn đầu vào, phân tích phủ bài học, nhóm biến thể MinMin, câu hình/bảng cần kiểm tra, câu lệch giáo trình → hỏi 3 câu có mặc định.
+     - Bước 2: xuất JSON từng đợt tối đa **50 câu/lần**, có 1 dòng kiểm tra ngắn + 1 khối JSON thuần duy nhất.
    - Validate chặt cấu trúc JSON; nếu sai định dạng, hiển thị thông báo lỗi cụ thể và từ chối nạp.
 
 3. **Màn hình Chọn chế độ trước khi vào bài (`Pre-Start Setup`):**
@@ -64,13 +74,18 @@
 
 4. **Màn hình Làm bài (`Quiz Reading Surface` — hiển thị riêng theo từng bài):**
    - Bề mặt đọc sạch, tương phản cao (`max-w-[68ch]` cho nội dung câu hỏi), trắc nghiệm **1 đáp án đúng (Single-choice)**.
-   - **Ẩn gợi ý giáo trình khi đang chọn:** Không hiển thị `sectionId` hay tên mục giáo trình trước khi câu hỏi đó được chọn đáp án (ở `practice`) hoặc trước khi nộp bài (ở `exam`).
-   - Sau khi có kết quả câu:
-     - Hiện trạng thái Đúng / Sai, **giải thích chung (`explanation`)** và/hoặc **giải thích từng phương án (`optionExplanations`)**, kèm badge tên phần giáo trình (`section.title`).
+   - **Hình ảnh minh họa câu hỏi (`QuestionImagesBlock`):**
+     - Hiển thị các ảnh đính kèm của câu hỏi ngay dưới đề bài (hiển thị ngay cả khi chưa chọn đáp án vì ảnh là dữ liệu của đề thi, VD: ECG, X-quang, bảng). Bấm vào ảnh để mở **Lightbox phóng to** (`z-[1000]`).
+     - Có nút gắn / dán ảnh (`Ctrl+V` hoặc chọn tệp ảnh từ thiết bị/iPad) và xóa ảnh ngay tại câu hỏi hoặc trong `EditLessonModal`, giúp người học tự bổ sung ảnh cho câu MinMin bất cứ lúc nào.
+   - **Ẩn gợi ý và nhãn phân loại khi đang chọn:** Không hiển thị `sectionId`, tên mục giáo trình, huy hiệu `MinMin`/`Phát triển thêm`, `level`, `trapNote` hay `source` trước khi câu hỏi đó được chọn đáp án (ở `practice`) hoặc trước khi nộp bài (ở `exam`).
+   - **Sau khi có kết quả câu:**
+     - Hiện trạng thái Đúng / Sai, badge tên phần giáo trình (`section.title`), huy hiệu nguồn gốc (`MinMin` hoặc `Phát triển thêm` kèm tham chiếu `basedOn` nếu có) và badge mức độ (`Nhớ` / `Hiểu` / `Vận dụng` / `Vận dụng cao`).
+     - Hiện **Hộp lưu ý / bẫy đánh lừa (`trapNote`)** khi có (nêu rõ biến thể câu hỏi tương tự trong MinMin đã gộp, từ khóa bẫy hoặc cảnh báo `⚠ Lệch giáo trình: ...`).
+     - Hiện **Giải thích chung (`explanation`)**, **Giải thích từng phương án (`optionExplanations`)** và **Khối Nguồn tham khảo (`source`)** (nhãn `Giáo trình` / `Slide` / `MinMin` / `Nguồn ngoài`, trích dẫn `citation`, đoạn trích `quote`, và liên kết `url` an toàn `https://` nếu có).
      - Thanh công cụ theo câu:
        - **Lưu câu** (bật/tắt `SavedQuestion`).
        - **Ghi chú** (thêm mới, **chỉnh sửa**, **xóa** có xác nhận; lưu bền vững theo câu hỏi).
-       - **Hỏi AI** (mở `AiDrawer` ở `z-[800]`, gửi kèm ngữ cảnh câu hỏi + giải thích + tóm tắt mục giáo trình; không lưu lịch sử chat sau khi đóng).
+       - **Hỏi AI** (mở `AiDrawer` ở `z-[800]`, gửi kèm ngữ cảnh câu hỏi + giải thích + tóm tắt mục giáo trình + `source.citation`/`source.quote` + `trapNote`, bắt buộc ưu tiên giáo trình và kết thúc bằng mục `📚 Nguồn:`; không lưu lịch sử chat sau khi đóng).
    - **Thanh trạng thái & Điều hướng riêng của bài đang làm** *(chỉ hiển thị cho từng bài, không cộng dồn nhiều bài)*:
      - Thanh tiến độ hoàn thành (`%` số câu đã làm).
      - Danh sách **ký hiệu số câu** (chỉ số thứ tự + chấm/màu trạng thái: chưa làm, đúng, sai, đã lưu — không hiển thị nguyên nội dung câu; trên mobile đóng/mở gọn bằng Bottom Sheet `z-[700]`, vùng chạm `>= 44×44px`).
@@ -82,7 +97,7 @@
 5. **Bôi đen tra thuật ngữ Y khoa (`TermLookupPopover`):**
    - Trên iPad/Safari: khi bôi đen hiện nút nổi **"Tra thuật ngữ"**; chỉ gọi AI khi bấm nút, sau đó có "Thêm vào Ghi chú câu này".
    - Khi người dùng bôi đen từ/cụm từ trong câu hỏi, giải thích hoặc bên trong `AiDrawer`, hiển thị `TermLookupPopover` ở `z-[900]`.
-   - Gọi AI tier `fast` (`10s` timeout) giải thích ngắn gọn, dễ hiểu theo ngữ cảnh Y khoa bằng tiếng Việt.
+   - Gọi AI tier `fast` (`10s` timeout) kèm ngữ cảnh câu hỏi + trích dẫn nguồn giáo trình (`source`), giải thích ngắn gọn bằng tiếng Việt, ưu tiên giáo trình và kết thúc bằng mục **`📚 Nguồn:`** (nêu rõ *"Ngoài giáo trình đã nạp"* kèm nguồn uy tín nếu phải tra ngoài).
    - Có nút **"Thêm vào Ghi chú câu này"** để lưu ngay phần giải thích vào `QuestionNote` của câu đang học.
 
 6. **Tổng kết cuối bài & AI Nhận xét (`Lesson Summary` — riêng cho từng bài):**
@@ -91,7 +106,7 @@
      - Liệt kê từng `section.title`, số câu đúng/tổng và `%` hoàn thành.
      - Mọi mục có tỷ lệ đúng **< 70%** (tùy chỉnh trong Cài đặt) được gắn nhãn **"Cần ôn tập ưu tiên"**.
    - **AI Chấm & Nhận xét cuối bài:**
-     - Gọi AI (tier `advanced`/`deep`) kèm điểm số, bảng phần yếu + `sections.summary` + danh sách câu làm sai để tổng hợp: đã nắm vững phần nào, còn hổng kiến thức nào, cần ôn lại chi tiết phần nào.
+     - Gọi AI (tier `deep`) kèm điểm số, bảng phần yếu + `sections.summary` + danh sách câu làm sai (bao gồm cả `source` / `trapNote` nếu có) để tổng hợp: đã nắm vững phần nào, còn hổng kiến thức nào, cần ôn lại chi tiết phần nào, **bắt buộc ưu tiên giáo trình và kết thúc bằng mục `📚 Nguồn:`**.
      - Nếu chưa nhập API Key hoặc lỗi mạng: vẫn hiển thị đầy đủ bảng phân tích offline + nút **"Copy Prompt nhận xét cho Gemini"** + nút **Thử lại**.
    - Tác vụ cuối bài: **Làm lại câu sai**, **Làm lại tất cả**, **Xem & Xuất Ghi chú bài này**.
 
@@ -154,6 +169,23 @@ export interface QuestionOption {
   explanation?: string // Giải thích riêng tại sao phương án này đúng/sai (tùy chọn)
 }
 
+export type QuestionOrigin = 'minmin' | 'generated'
+export type QuestionLevel = 'nho' | 'hieu' | 'van-dung' | 'van-dung-cao'
+export type QuestionSourceType = 'giao-trinh' | 'slide' | 'minmin' | 'ngoai'
+
+export interface QuestionSource {
+  type: QuestionSourceType
+  citation: string // Tên tài liệu / tổ chức, năm (nếu nguồn ngoài), chương/mục/trang
+  quote?: string   // Trích nguyên văn ngắn từ giáo trình/slide/tài liệu
+  url?: string     // URL chính thức http(s):// (nếu có)
+}
+
+export interface QuestionImage {
+  id: string
+  dataUrl: string  // Ảnh nén client-side (image/webp hoặc image/jpeg, max cạnh dài 1280px)
+  caption?: string // Chú thích ảnh tùy chọn (VD: "ECG lúc nhập viện")
+}
+
 export interface Question {
   id: string
   order: number
@@ -162,6 +194,12 @@ export interface Question {
   options: QuestionOption[]
   correctKey: QuestionOption['key']
   explanation: string // Giải thích tổng quan câu trả lời
+  origin?: QuestionOrigin // 'minmin' | 'generated' (ẩn khi đang làm bài)
+  level?: QuestionLevel   // Mức độ nhận thức (ẩn khi đang làm bài)
+  basedOn?: string        // id câu gốc MinMin nếu là câu tình huống phát triển thêm
+  trapNote?: string       // Biến thể câu trùng đã gộp, bẫy đánh lừa hoặc "⚠ Lệch giáo trình: ..."
+  source?: QuestionSource // Nguồn tham khảo ưu tiên giáo trình
+  images?: QuestionImage[] // Ảnh minh họa do người dùng đính kèm hoặc đi kèm đề
 }
 
 export interface Lesson extends BaseEntity {
@@ -215,13 +253,13 @@ export interface UserSettings {
 }
 ```
 
-### 4.3. Định dạng File JSON Nạp từ Gemini (`LessonImportPayload`)
+### 4.3. Định dạng File JSON Nạp từ Gemini (`LessonImportPayload` & `LessonAppendPayload`)
 
 ```json
 {
   "schemaVersion": 1,
   "title": "Bài 1: Đại cương Tim mạch",
-  "description": "Tổng hợp câu hỏi ôn thi theo giáo trình Nội khoa",
+  "description": "Tổng hợp câu hỏi ôn thi theo giáo trình Nội khoa và MinMin",
   "sections": [
     {
       "id": "sec-1",
@@ -233,6 +271,8 @@ export interface UserSettings {
     {
       "id": "q-1",
       "sectionId": "sec-1",
+      "origin": "minmin",
+      "level": "nho",
       "prompt": "Cấu trúc nào giữ vai trò chủ nhịp sinh lý bình thường của tim?",
       "options": [
         { "key": "A", "text": "Nút xoang nhĩ (SA)", "explanation": "Đúng — có tần số khử cực tự phát cao nhất (60–100 lần/phút)." },
@@ -241,13 +281,20 @@ export interface UserSettings {
         { "key": "D", "text": "Mạng Purkinje", "explanation": "Sai — khử cực cơ thất, nhịp tự phát chậm (20–40 lần/phút)." }
       ],
       "correctKey": "A",
-      "explanation": "Nút xoang nhĩ (SA node) nằm ở thành phải tâm nhĩ phải là chủ nhịp sinh lý của tim."
+      "explanation": "Nút xoang nhĩ (SA node) nằm ở thành phải tâm nhĩ phải là chủ nhịp sinh lý của tim.",
+      "trapNote": "Biến thể MinMin hay hỏi ngược: 'Nút nào dẫn truyền chậm sinh lý nhất?' → đáp án là nút nhĩ thất (AV), đừng nhầm với chủ nhịp (SA).",
+      "source": {
+        "type": "giao-trinh",
+        "citation": "Giáo trình Sinh lý học Y Hà Nội, Chương Tuần hoàn, tr. 112",
+        "quote": "Nút xoang nằm ở thành sau tâm nhĩ phải, phát xung động với tần số 60–100 lần/phút."
+      }
     }
   ]
 }
 ```
 
-> **Tương thích ngược khi Import:** Bộ parser chấp nhận thiếu `schemaVersion` (mặc định coi là `1`), thiếu `option.explanation`, thiếu `question.id` (tự sinh ổn định theo thứ tự) hoặc thiếu `sections` (tự gom mục mặc định `"Nội dung chung"` để không làm vỡ file JSON cũ).
+- **Định dạng nối tiếp (`LessonAppendPayload`, Phần 2 trở đi):** Chấp nhận JSON chỉ gồm `{ "schemaVersion": 1, "questions": [ ... ] }` (hoặc kèm `sections` bổ sung nếu có); không bắt buộc lặp lại `title`. Các câu giữ `id` nối tiếp (`q-51`, `q-52`...) và trỏ đúng `sectionId` đã định nghĩa ở Phần 1.
+- **Tương thích ngược khi Import:** Bộ parser chấp nhận thiếu `schemaVersion` (mặc định `1`), thiếu `option.explanation`, thiếu `question.id` (tự sinh ổn định), thiếu `sections` (gom vào `"Nội dung chung"`), và thiếu toàn bộ các trường mới (`origin`, `level`, `basedOn`, `trapNote`, `source`, `images`) để 100% file JSON cũ và bản sao lưu cũ tiếp tục hoạt động bình thường.
 
 ---
 
@@ -282,13 +329,17 @@ export interface UserSettings {
 ## 6. Xử lý Edge Cases
 
 1. **JSON sai cấu trúc / thiếu trường bắt buộc:** Báo danh sách lỗi cụ thể (thiếu `prompt`, `correctKey` không khớp `options`, JSON syntax error) và từ chối lưu.
-2. **Nạp lại đề trùng tên hoặc cùng nguồn:** Luôn tạo `Lesson` với `id` mới độc lập, giữ nguyên toàn bộ bài học cũ, ghi chú cũ và câu đã lưu cũ.
-3. **Xóa thư mục chứa thư mục con / bài học:** Hiển thị modal xác nhận nêu rõ bài học được bảo toàn; chuyển bài học trong thư mục con lên Môn học cha (hoặc *Chưa phân loại* nếu xóa Môn học cha).
-4. **Thoát giữa chừng khi đang Luyện tập / Thi thử:** Nháp được tự động lưu sau mỗi câu chọn; mở lại bài hiển thị nút **Tiếp tục làm dở** đúng vị trí câu hiện tại.
-5. **Hết giờ khi Thi thử:** Tự động chấm và chuyển sang màn hình Tổng kết với các câu đã chọn (câu bỏ trống tính là sai).
-6. **Xóa / Chỉnh sửa Ghi chú:** Chỉnh sửa lưu `updatedAt` ngay lập tức; xóa yêu cầu xác nhận trước khi xóa vĩnh viễn.
-7. **Không có API Key hoặc mất mạng:** Mọi chức năng học tập, chấm điểm, phân tích mục yếu offline, ghi chú, xuất Word và **Copy Prompt** vẫn hoạt động 100%.
-8. **Safari Private Mode / đầy quota lưu trữ:** Bắt lỗi bằng `try/catch`, hiển thị banner cảnh báo lưu trữ kèm nút Export Backup thay vì làm treo ứng dụng.
+2. **Nạp lại đề trùng tên hoặc cùng nguồn (Chế độ Tạo mới):** Luôn tạo `Lesson` với `id` mới độc lập, giữ nguyên toàn bộ bài học cũ, ghi chú cũ và câu đã lưu cũ.
+3. **Import nối tiếp bị trùng `question.id` hoặc toàn bộ câu đều trùng:** Bỏ qua các câu có `id` đã tồn tại trong bài học đích, chỉ nối các câu mới theo thứ tự `order` kế tiếp; nếu tất cả câu đều trùng, thông báo rõ *"0 câu mới được thêm (tất cả ID đã tồn tại)"* và không làm hỏng bài cũ. Nếu có `Attempt` đang làm dở ở bài đó, giữ nguyên đáp án đã chọn; bài mới thêm chỉ xuất hiện khi bắt đầu lượt mới hoặc được cập nhật an toàn.
+4. **Dữ liệu `source.url` không an toàn:** Chỉ chấp nhận và hiển thị liên kết bấm mở được cho URL bắt đầu bằng `http://` hoặc `https://` (`rel="noopener noreferrer"`), loại bỏ scheme nguy hiểm (`javascript:`, `data:`...).
+5. **MinMin lệch giáo trình hoặc thiếu đáp án:** Khi MinMin lệch giáo trình, Skill giữ nguyên `correctKey` theo MinMin, đặt `"source.type": "minmin"` và ghi trích dẫn đính chính của giáo trình vào `trapNote` (`Cảnh báo lệch giáo trình: ...`). Nếu MinMin thiếu đáp án gốc, Skill xác định theo giáo trình, đặt `"source.type": "giao-trinh"` và ghi rõ trong `trapNote`.
+6. **Chèn ảnh minh họa câu hỏi quá nặng hoặc sai định dạng:** Từ chối file không phải ảnh, tự động resize (cạnh dài tối đa `1280px`) và nén WebP/JPEG trước khi lưu IndexedDB; giới hạn tối đa `4 ảnh/câu` để tránh tràn quota trình duyệt và giữ nhẹ Backup JSON.
+7. **Xóa thư mục chứa thư mục con / bài học:** Hiển thị modal xác nhận nêu rõ bài học được bảo toàn; chuyển bài học trong thư mục con lên Môn học cha (hoặc *Chưa phân loại* nếu xóa Môn học cha).
+8. **Thoát giữa chừng khi đang Luyện tập / Thi thử:** Nháp được tự động lưu sau mỗi câu chọn; mở lại bài hiển thị nút **Tiếp tục làm dở** đúng vị trí câu hiện tại.
+9. **Hết giờ khi Thi thử:** Tự động chấm và chuyển sang màn hình Tổng kết với các câu đã chọn (câu bỏ trống tính là sai).
+10. **Xóa / Chỉnh sửa Ghi chú:** Chỉnh sửa lưu `updatedAt` ngay lập tức; xóa yêu cầu xác nhận trước khi xóa vĩnh viễn.
+11. **Không có API Key hoặc mất mạng:** Mọi chức năng học tập, chấm điểm, phân tích mục yếu offline, hiển thị nguồn/bẫy có sẵn trong JSON, chèn/xem ảnh, ghi chú, xuất Word và **Copy Prompt** vẫn hoạt động 100%.
+12. **Safari Private Mode / đầy quota lưu trữ:** Bắt lỗi bằng `try/catch`, hiển thị banner cảnh báo lưu trữ kèm nút Export Backup thay vì làm treo ứng dụng.
 
 ---
 
@@ -302,4 +353,8 @@ export interface UserSettings {
 - [x] Bôi đen thuật ngữ Y khoa (kể cả trong AI Drawer `z-[800]`) mở được `TermLookupPopover` (`z-[900]`) và thêm được vào Ghi chú câu đó.
 - [x] Cuối bài hiển thị trạng thái Đạt (`≥ 80%`), bảng phân tích từng `section` gắn nhãn mục yếu (`< 70%`) chạy offline, cùng phần AI nhận xét chi tiết (hoặc Copy Prompt khi chưa có key).
 - [x] Trung tâm Ghi chú hỗ trợ chỉnh sửa, xóa có xác nhận và xuất file Word (`.doc`) mở đúng tiếng Việt.
+- [x] **Chuẩn MinMin & Mức độ:** Khi đang chọn đáp án, tuyệt đối ẩn `origin`, `level`, `trapNote`, `source`; sau khi chọn đáp án (hoặc nộp bài thi thử) hiển thị rõ huy hiệu `MinMin`/`Phát triển thêm`, mức độ, cảnh báo bẫy `trapNote` và khối `source` (chỉ mở link `http/https`).
+- [x] **Import nối tiếp & Tương thích ngược:** Nạp được các phần JSON nối tiếp (50 câu/lần, thiếu `title`/`sections`) vào bài có sẵn, lọc trùng `question.id` an toàn; file JSON cũ không có trường mới vẫn nạp sạch 100%.
+- [x] **Ảnh minh họa câu hỏi:** Người dùng chọn hoặc dán (`Ctrl+V`) ảnh trực tiếp vào câu hỏi (trong `QuizReadingView` và `EditLessonModal`), ảnh được nén cục bộ lưu trong IndexedDB/Backup JSON và bấm vào mở được Lightbox phóng to.
+- [x] **Prompt Skill Gemini & AI trích nguồn:** Nút **Copy Prompt Skill Gemini** dùng chuẩn `tora-quiz-builder` 2 bước (bảng phân tích + xuất tối đa 50 câu/lần); `AiDrawer`, `TermLookupPopover` và `LessonSummaryView` nhận kèm ngữ cảnh `source`/`trapNote`, ưu tiên giáo trình và kết thúc bằng mục `📚 Nguồn:`.
 - [x] Toàn bộ 5 trạng thái UX, Light/Dark mode (`--tora-*`), `44×44px`, `150ms`, `h-[100dvh]` đạt chuẩn [DESIGN.md](./DESIGN.md) và vượt sạch 3 cổng `npx tsc --noEmit && npm test && npm run build`.

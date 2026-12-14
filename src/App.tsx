@@ -81,6 +81,7 @@ export function App() {
         onExitToLibrary={() => {
           setActiveAttemptId(null)
         }}
+        onUpdateLesson={store.updateLesson}
         onUpdateAttempt={store.upsertAttempt}
         onCompleteAttempt={(completed) => {
           store.upsertAttempt(completed)
@@ -198,9 +199,11 @@ export function App() {
         key={`${importModalOpen}-${importDefaultFolderId ?? 'none'}`}
         open={importModalOpen}
         folders={store.snapshot.folders}
+        lessons={store.snapshot.lessons}
         defaultFolderId={importDefaultFolderId}
         onClose={() => setImportModalOpen(false)}
         onImport={store.importLesson}
+        onAppendLesson={store.updateLesson}
       />
 
       <PreStartSheet

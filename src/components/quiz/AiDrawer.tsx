@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { normalizeAiText } from '../../lib/aiFormat.ts'
 import { callGeminiWithFallback } from '../../lib/geminiClient.ts'
+import { buildAiQuestionPrompt } from '../../lib/prompts.ts'
 import type { LessonSection, Question } from '../../types/index.ts'
 import { Badge, Button, ErrorBanner, Icon, RichAiText } from '../ui/index.ts'
 
@@ -57,23 +58,12 @@ export function AiDrawer({
     return null
   }
 
-  const buildFullPrompt = (userMessage: string): string => {
-    const optionsText = question.options
-      .map((o) => `${o.key}. ${o.text}`)
-      .join('\n')
-    return `Ngữ cảnh câu hỏi trắc nghiệm:
-- Phần giáo trình: ${section?.title ?? 'Nội dung chung'}
-- Tóm tắt giáo trình: ${section?.summary || 'Không có'}
-- Câu hỏi: ${question.prompt}
-- Các phương án:
-${optionsText}
-- Đáp án đúng: ${question.correctKey}
-- Giải thích sẵn có: ${question.explanation || 'Chưa có'}
-
-Câu hỏi của người học: ${userMessage}
-
-Hãy giải đáp bằng tiếng Việt súc tích, chính xác theo chuẩn Y khoa/học thuật (dùng trực tiếp ký hiệu Unicode →, ≥, ≤, ≠, ±, ×, không bọc mã LaTeX $...$).`
-  }
+  const buildFullPrompt = (userMessage: string): string =>
+    buildAiQuestionPrompt({
+      question,
+      section,
+      userMessage,
+    })
 
   const submitQuestion = async (userMessage: string) => {
     const trimmed = userMessage.trim()

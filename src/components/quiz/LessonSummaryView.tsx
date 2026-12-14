@@ -91,6 +91,8 @@ export function LessonSummaryView({
             ? `${correctOpt.key}. ${correctOpt.text}`
             : q.correctKey,
           sectionTitle: sectionMap.get(q.sectionId) ?? 'Nội dung chung',
+          sourceCitation: q.source?.citation,
+          trapNote: q.trapNote,
         }
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)

@@ -2,12 +2,30 @@ import type {
   Lesson,
   LessonSection,
   Question,
+  QuestionImage,
+  QuestionLevel,
   QuestionOption,
   QuestionOptionKey,
+  QuestionOrigin,
+  QuestionSource,
+  QuestionSourceType,
 } from '../types/index.ts'
 import { createId } from './id.ts'
 
 const VALID_OPTION_KEYS: readonly QuestionOptionKey[] = ['A', 'B', 'C', 'D', 'E']
+const VALID_ORIGINS: readonly QuestionOrigin[] = ['minmin', 'generated']
+const VALID_LEVELS: readonly QuestionLevel[] = [
+  'nho',
+  'hieu',
+  'van-dung',
+  'van-dung-cao',
+]
+const VALID_SOURCE_TYPES: readonly QuestionSourceType[] = [
+  'giao-trinh',
+  'slide',
+  'minmin',
+  'ngoai',
+]
 
 export interface LessonParseSuccess {
   ok: true
@@ -21,12 +39,50 @@ export interface LessonParseFailure {
 
 export type LessonParseResult = LessonParseSuccess | LessonParseFailure
 
-function stripJsonCodeFences(rawText: string): string {
+export interface LessonAppendSuccess {
+  ok: true
+  updatedLesson: Lesson
+  addedCount: number
+  skippedDuplicateIds: string[]
+  addedSectionCount: number
+}
+
+export type LessonAppendResult = LessonAppendSuccess | LessonParseFailure
+
+export function sanitizeHttpUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString()
+    }
+    return undefined
+  } catch {
+    return undefined
+  }
+}
+
+function extractJsonText(rawText: string): string {
   const trimmed = rawText.trim()
-  const fenceMatch = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed)
+  if (!trimmed) return ''
+
+  const fenceMatch = /```(?:json)?\s*([\s\S]*?)\s*```/i.exec(trimmed)
   if (fenceMatch && fenceMatch[1]) {
     return fenceMatch[1].trim()
   }
+
+  if (trimmed.startsWith('{')) {
+    return trimmed
+  }
+
+  const firstBrace = trimmed.indexOf('{')
+  const lastBrace = trimmed.lastIndexOf('}')
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1).trim()
+  }
+
   return trimmed
 }
 
@@ -45,11 +101,75 @@ function normalizeOptionKey(value: string): QuestionOptionKey {
   return value.trim().toUpperCase() as QuestionOptionKey
 }
 
-export function parseLessonJson(
+function parseOptionalOrigin(raw: unknown): QuestionOrigin | undefined {
+  if (typeof raw !== 'string') return undefined
+  const normalized = raw.trim().toLowerCase()
+  return VALID_ORIGINS.includes(normalized as QuestionOrigin)
+    ? (normalized as QuestionOrigin)
+    : undefined
+}
+
+function parseOptionalLevel(raw: unknown): QuestionLevel | undefined {
+  if (typeof raw !== 'string') return undefined
+  const normalized = raw.trim().toLowerCase()
+  return VALID_LEVELS.includes(normalized as QuestionLevel)
+    ? (normalized as QuestionLevel)
+    : undefined
+}
+
+function parseOptionalSource(raw: unknown): QuestionSource | undefined {
+  if (!isRecord(raw)) return undefined
+  const rawType = typeof raw.type === 'string' ? raw.type.trim().toLowerCase() : ''
+  const type: QuestionSourceType = VALID_SOURCE_TYPES.includes(
+    rawType as QuestionSourceType,
+  )
+    ? (rawType as QuestionSourceType)
+    : 'giao-trinh'
+  const citation = typeof raw.citation === 'string' ? raw.citation.trim() : ''
+  const quote =
+    typeof raw.quote === 'string' && raw.quote.trim() ? raw.quote.trim() : undefined
+  const url = sanitizeHttpUrl(raw.url)
+
+  if (!citation && !quote && !url) {
+    return undefined
+  }
+
+  return {
+    type,
+    citation: citation || 'Nguồn đính kèm',
+    ...(quote ? { quote } : {}),
+    ...(url ? { url } : {}),
+  }
+}
+
+function parseOptionalImages(raw: unknown): QuestionImage[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined
+  const images: QuestionImage[] = []
+  raw.slice(0, 4).forEach((item, index) => {
+    if (!isRecord(item)) return
+    const dataUrl = typeof item.dataUrl === 'string' ? item.dataUrl.trim() : ''
+    if (!dataUrl.startsWith('data:image/')) return
+    const id =
+      typeof item.id === 'string' && item.id.trim()
+        ? item.id.trim()
+        : `img-${index + 1}`
+    const caption =
+      typeof item.caption === 'string' && item.caption.trim()
+        ? item.caption.trim()
+        : undefined
+    images.push({
+      id,
+      dataUrl,
+      ...(caption ? { caption } : {}),
+    })
+  })
+  return images.length > 0 ? images : undefined
+}
+
+function parseRawObject(
   rawInput: string,
-  options?: { folderId?: string | null; now?: number },
-): LessonParseResult {
-  const cleaned = stripJsonCodeFences(rawInput)
+): { ok: true; data: Record<string, unknown> } | LessonParseFailure {
+  const cleaned = extractJsonText(rawInput)
   if (!cleaned) {
     return {
       ok: false,
@@ -71,82 +191,42 @@ export function parseLessonJson(
   if (!isRecord(parsed)) {
     return {
       ok: false,
-      errors: ['Dữ liệu gốc phải là một JSON Object chứa "title" và "questions".'],
+      errors: ['Dữ liệu gốc phải là một JSON Object hợp lệ.'],
     }
   }
 
-  const errors: string[] = []
-
-  // Validate schemaVersion if present
   if (
     parsed.schemaVersion !== undefined &&
     parsed.schemaVersion !== 1 &&
     parsed.schemaVersion !== '1'
   ) {
-    errors.push(`Không hỗ trợ schemaVersion "${String(parsed.schemaVersion)}" (chỉ hỗ trợ 1).`)
+    return {
+      ok: false,
+      errors: [
+        `Không hỗ trợ schemaVersion "${String(parsed.schemaVersion)}" (chỉ hỗ trợ 1).`,
+      ],
+    }
   }
 
-  const title = typeof parsed.title === 'string' ? parsed.title.trim() : ''
-  if (!title) {
-    errors.push('Thiếu tên bài học ("title") hoặc "title" đang để trống.')
-  }
+  return { ok: true, data: parsed }
+}
 
-  const description =
-    typeof parsed.description === 'string' && parsed.description.trim()
-      ? parsed.description.trim()
-      : undefined
-
-  // Parse sections with backward compatibility
-  const sections: LessonSection[] = []
-  const seenSectionIds = new Set<string>()
-  if (Array.isArray(parsed.sections)) {
-    parsed.sections.forEach((rawSec, index) => {
-      if (!isRecord(rawSec)) {
-        errors.push(`Mục giáo trình #${index + 1} không hợp lệ (phải là object).`)
-        return
-      }
-      const secTitle =
-        typeof rawSec.title === 'string' && rawSec.title.trim()
-          ? rawSec.title.trim()
-          : `Phần ${index + 1}`
-      let secId =
-        typeof rawSec.id === 'string' && rawSec.id.trim()
-          ? rawSec.id.trim()
-          : `sec-${index + 1}`
-      if (seenSectionIds.has(secId)) {
-        secId = `${secId}-${index + 1}`
-      }
-      seenSectionIds.add(secId)
-      const secSummary = typeof rawSec.summary === 'string' ? rawSec.summary.trim() : ''
-      sections.push({
-        id: secId,
-        title: secTitle,
-        summary: secSummary,
-      })
-    })
-  }
-
-  if (sections.length === 0) {
-    sections.push({
-      id: 'sec-general',
-      title: 'Nội dung chung',
-      summary: '',
-    })
-    seenSectionIds.add('sec-general')
-  }
-
-  const fallbackSectionId = sections[0]?.id ?? 'sec-general'
-
-  // Validate questions
-  if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+function parseQuestionsArray(
+  rawQuestions: unknown,
+  seenSectionIds: ReadonlySet<string>,
+  fallbackSectionId: string,
+  startOrderIndex: number,
+  errors: string[],
+): Question[] {
+  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
     errors.push('Thiếu danh sách câu hỏi ("questions") hoặc danh sách đang rỗng.')
-    return { ok: false, errors }
+    return []
   }
 
   const questions: Question[] = []
   const seenQuestionIds = new Set<string>()
 
-  parsed.questions.forEach((rawQ, qIndex) => {
+  rawQuestions.forEach((rawQ, qIndex) => {
     const label = `Câu ${qIndex + 1}`
     if (!isRecord(rawQ)) {
       errors.push(`${label}: Phải là một object câu hỏi hợp lệ.`)
@@ -218,9 +298,9 @@ export function parseLessonJson(
     let qId =
       typeof rawQ.id === 'string' && rawQ.id.trim()
         ? rawQ.id.trim()
-        : `q-${qIndex + 1}`
+        : `q-${startOrderIndex + qIndex + 1}`
     if (seenQuestionIds.has(qId)) {
-      qId = `${qId}-${qIndex + 1}`
+      qId = `${qId}-${startOrderIndex + qIndex + 1}`
     }
     seenQuestionIds.add(qId)
 
@@ -235,16 +315,107 @@ export function parseLessonJson(
     const explanation =
       typeof rawQ.explanation === 'string' ? rawQ.explanation.trim() : ''
 
+    const origin = parseOptionalOrigin(rawQ.origin)
+    const level = parseOptionalLevel(rawQ.level)
+    const basedOn =
+      typeof rawQ.basedOn === 'string' && rawQ.basedOn.trim()
+        ? rawQ.basedOn.trim()
+        : undefined
+    const trapNote =
+      typeof rawQ.trapNote === 'string' && rawQ.trapNote.trim()
+        ? rawQ.trapNote.trim()
+        : undefined
+    const source = parseOptionalSource(rawQ.source)
+    const images = parseOptionalImages(rawQ.images)
+
     questions.push({
       id: qId,
-      order: qIndex + 1,
+      order: startOrderIndex + qIndex + 1,
       sectionId: resolvedSectionId,
       prompt,
       options: normalizedOptions,
       correctKey,
       explanation,
+      ...(origin ? { origin } : {}),
+      ...(level ? { level } : {}),
+      ...(basedOn ? { basedOn } : {}),
+      ...(trapNote ? { trapNote } : {}),
+      ...(source ? { source } : {}),
+      ...(images ? { images } : {}),
     })
   })
+
+  return questions
+}
+
+export function parseLessonJson(
+  rawInput: string,
+  options?: { folderId?: string | null; now?: number },
+): LessonParseResult {
+  const parsedObj = parseRawObject(rawInput)
+  if (!parsedObj.ok) {
+    return parsedObj
+  }
+  const parsed = parsedObj.data
+  const errors: string[] = []
+
+  const title = typeof parsed.title === 'string' ? parsed.title.trim() : ''
+  if (!title) {
+    errors.push('Thiếu tên bài học ("title") hoặc "title" đang để trống.')
+  }
+
+  const description =
+    typeof parsed.description === 'string' && parsed.description.trim()
+      ? parsed.description.trim()
+      : undefined
+
+  // Parse sections with backward compatibility
+  const sections: LessonSection[] = []
+  const seenSectionIds = new Set<string>()
+  if (Array.isArray(parsed.sections)) {
+    parsed.sections.forEach((rawSec, index) => {
+      if (!isRecord(rawSec)) {
+        errors.push(`Mục giáo trình #${index + 1} không hợp lệ (phải là object).`)
+        return
+      }
+      const secTitle =
+        typeof rawSec.title === 'string' && rawSec.title.trim()
+          ? rawSec.title.trim()
+          : `Phần ${index + 1}`
+      let secId =
+        typeof rawSec.id === 'string' && rawSec.id.trim()
+          ? rawSec.id.trim()
+          : `sec-${index + 1}`
+      if (seenSectionIds.has(secId)) {
+        secId = `${secId}-${index + 1}`
+      }
+      seenSectionIds.add(secId)
+      const secSummary = typeof rawSec.summary === 'string' ? rawSec.summary.trim() : ''
+      sections.push({
+        id: secId,
+        title: secTitle,
+        summary: secSummary,
+      })
+    })
+  }
+
+  if (sections.length === 0) {
+    sections.push({
+      id: 'sec-general',
+      title: 'Nội dung chung',
+      summary: '',
+    })
+    seenSectionIds.add('sec-general')
+  }
+
+  const fallbackSectionId = sections[0]?.id ?? 'sec-general'
+  const questions = parseQuestionsArray(
+    parsed.questions,
+    seenSectionIds,
+    fallbackSectionId,
+    0,
+    errors,
+  )
 
   if (errors.length > 0) {
     return { ok: false, errors }
@@ -264,4 +435,105 @@ export function parseLessonJson(
   }
 
   return { ok: true, lesson }
+}
+
+export function parseLessonAppendJson(
+  rawInput: string,
+  existingLesson: Lesson,
+  options?: { now?: number },
+): LessonAppendResult {
+  const parsedObj = parseRawObject(rawInput)
+  if (!parsedObj.ok) {
+    return parsedObj
+  }
+  const parsed = parsedObj.data
+  const errors: string[] = []
+
+  const mergedSections: LessonSection[] = existingLesson.sections.map((s) => ({
+    ...s,
+  }))
+  const seenSectionIds = new Set<string>(mergedSections.map((s) => s.id))
+  let addedSectionCount = 0
+
+  if (Array.isArray(parsed.sections)) {
+    parsed.sections.forEach((rawSec, index) => {
+      if (!isRecord(rawSec)) {
+        errors.push(`Mục giáo trình #${index + 1} không hợp lệ (phải là object).`)
+        return
+      }
+      const secId =
+        typeof rawSec.id === 'string' && rawSec.id.trim()
+          ? rawSec.id.trim()
+          : ''
+      if (!secId || seenSectionIds.has(secId)) {
+        return
+      }
+      const secTitle =
+        typeof rawSec.title === 'string' && rawSec.title.trim()
+          ? rawSec.title.trim()
+          : `Phần ${mergedSections.length + 1}`
+      const secSummary = typeof rawSec.summary === 'string' ? rawSec.summary.trim() : ''
+      seenSectionIds.add(secId)
+      mergedSections.push({
+        id: secId,
+        title: secTitle,
+        summary: secSummary,
+      })
+      addedSectionCount += 1
+    })
+  }
+
+  if (mergedSections.length === 0) {
+    mergedSections.push({
+      id: 'sec-general',
+      title: 'Nội dung chung',
+      summary: '',
+    })
+    seenSectionIds.add('sec-general')
+  }
+
+  const fallbackSectionId = mergedSections[0]?.id ?? 'sec-general'
+  const incomingQuestions = parseQuestionsArray(
+    parsed.questions,
+    seenSectionIds,
+    fallbackSectionId,
+    existingLesson.questions.length,
+    errors,
+  )
+
+  if (errors.length > 0) {
+    return { ok: false, errors }
+  }
+
+  const existingIds = new Set<string>(existingLesson.questions.map((q) => q.id))
+  const skippedDuplicateIds: string[] = []
+  const newQuestions: Question[] = []
+
+  for (const q of incomingQuestions) {
+    if (existingIds.has(q.id)) {
+      skippedDuplicateIds.push(q.id)
+      continue
+    }
+    existingIds.add(q.id)
+    newQuestions.push({
+      ...q,
+      order: existingLesson.questions.length + newQuestions.length + 1,
+    })
+  }
+
+  const now = options?.now ?? Date.now()
+  const updatedLesson: Lesson = {
+    ...existingLesson,
+    sections: mergedSections,
+    questions: [...existingLesson.questions, ...newQuestions],
+    updatedAt: now,
+  }
+
+  return {
+    ok: true,
+    updatedLesson,
+    addedCount: newQuestions.length,
+    skippedDuplicateIds,
+    addedSectionCount,
+  }
 }

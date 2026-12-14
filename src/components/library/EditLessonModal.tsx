@@ -3,8 +3,10 @@ import type {
   Folder,
   Lesson,
   Question,
+  QuestionImage,
   QuestionOptionKey,
 } from '../../types/index.ts'
+import { QuestionImagesBlock } from '../quiz/QuestionImagesBlock.tsx'
 import { Button, ErrorBanner, Icon, Modal } from '../ui/index.ts'
 
 export interface EditLessonModalProps {
@@ -30,6 +32,8 @@ export function EditLessonModal({
       ? lesson.questions.map((q) => ({
           ...q,
           options: q.options.map((o) => ({ ...o })),
+          ...(q.source ? { source: { ...q.source } } : {}),
+          ...(q.images ? { images: q.images.map((img) => ({ ...img })) } : {}),
         }))
       : [],
   )
@@ -272,6 +276,17 @@ export function EditLessonModal({
                 placeholder="Giải thích tổng quan câu hỏi..."
                 aria-label={`Giải thích câu ${qIndex + 1}`}
                 className="w-full p-2.5 rounded-[var(--tora-radius-control)] border border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface)] text-[13px] text-[var(--tora-text-secondary)] tora-focus"
+              />
+
+              <QuestionImagesBlock
+                images={question.images}
+                editable
+                compact
+                onChangeImages={(nextImages: QuestionImage[]) =>
+                  updateQuestionField(question.id, {
+                    images: nextImages.length > 0 ? nextImages : undefined,
+                  })
+                }
               />
             </div>
           ))}

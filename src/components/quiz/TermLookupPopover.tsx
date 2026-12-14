@@ -5,12 +5,16 @@ import {
   callGeminiWithFallback,
   FAST_LOOKUP_TIMEOUT_MS,
 } from '../../lib/geminiClient.ts'
+import { buildTermLookupPrompt } from '../../lib/prompts.ts'
+import type { QuestionSource } from '../../types/index.ts'
 import { Button, ErrorBanner, Icon, RichAiText } from '../ui/index.ts'
 
 export interface TermLookupPopoverProps {
   apiKey: string
   activeQuestionId: string | null
   contextPrompt?: string
+  sectionSummary?: string
+  source?: QuestionSource
   onAddToNote: (questionId: string, content: string) => void
 }
 
@@ -37,6 +41,8 @@ export function TermLookupPopover({
   apiKey,
   activeQuestionId,
   contextPrompt,
+  sectionSummary,
+  source,
   onAddToNote,
 }: TermLookupPopoverProps) {
   const [anchor, setAnchor] = useState<SelectionAnchor | null>(null)
@@ -120,9 +126,12 @@ export function TermLookupPopover({
     setError(null)
     setAdded(false)
 
-    const prompt = `Giải thích ngắn gọn (3–4 câu dễ hiểu) thuật ngữ Y khoa/học thuật sau bằng tiếng Việt (dùng trực tiếp ký hiệu Unicode →, ≥, ≤, ≠, ±, ×, không bọc LaTeX $...$)${
-      contextPrompt ? ` trong ngữ cảnh câu hỏi: "${contextPrompt}"` : ''
-    }.\n\nThuật ngữ cần tra: "${anchor.term}"`
+    const prompt = buildTermLookupPrompt({
+      term: anchor.term,
+      contextPrompt,
+      sectionSummary,
+      source,
+    })
 
     const res = await callGeminiWithFallback({
       tier: 'fast',
