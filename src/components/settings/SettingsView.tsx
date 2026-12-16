@@ -80,10 +80,10 @@ export function SettingsView({
       <Card radius="bento" className="space-y-4">
         <div>
           <h2 className="text-[18px] leading-[26px] font-semibold text-[var(--tora-text-primary)]">
-            Giao diện đọc bài
+            Giao diện đọc bài & Bảng màu
           </h2>
           <p className="text-[14px] leading-[22px] text-[var(--tora-text-secondary)]">
-            Chọn chế độ Giấy ấm ban ngày hoặc Espresso Charcoal dịu mắt ban đêm.
+            Tùy chọn chế độ Sáng/Tối và bảng màu chủ đạo phù hợp với mắt bạn.
           </p>
         </div>
 
@@ -100,10 +100,10 @@ export function SettingsView({
           >
             <div className="space-y-0.5">
               <div className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
-                Giấy ấm (Sáng)
+                Chế độ Sáng
               </div>
               <div className="text-[12px] text-[var(--tora-text-secondary)]">
-                Dịu mắt ban ngày
+                Nền dịu mắt ban ngày
               </div>
             </div>
             <Icon
@@ -125,10 +125,10 @@ export function SettingsView({
           >
             <div className="space-y-0.5">
               <div className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
-                Espresso Charcoal (Tối)
+                Chế độ Tối
               </div>
               <div className="text-[12px] text-[var(--tora-text-secondary)]">
-                Dịu mắt ban đêm
+                Giảm chói ban đêm
               </div>
             </div>
             <Icon
@@ -137,6 +137,61 @@ export function SettingsView({
               className={isDark ? 'text-[var(--tora-accent-fg)]' : 'text-[var(--tora-text-secondary)]'}
             />
           </button>
+        </div>
+
+        <div className="pt-2 border-t border-[var(--tora-border-subtle)] space-y-2.5">
+          <div className="text-[13px] font-semibold text-[var(--tora-text-primary)]">
+            Bảng màu chủ đạo
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => onUpdateSettings({ palette: 'berry' })}
+              aria-pressed={settings.palette === 'berry'}
+              className={`tora-tap tora-focus min-h-[76px] p-4 rounded-[var(--tora-radius-option)] text-left flex items-center justify-between gap-3 cursor-pointer border-2 ${
+                settings.palette === 'berry'
+                  ? 'border-[var(--tora-accent-primary)] bg-[var(--tora-accent-soft-bg)]'
+                  : 'border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] hover:bg-[var(--tora-bg-surface-hover)]'
+              }`}
+            >
+              <div className="space-y-0.5">
+                <div className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
+                  Magenta Berry
+                </div>
+                <div className="text-[12px] text-[var(--tora-text-secondary)]">
+                  Hồng mận năng động (Mặc định)
+                </div>
+              </div>
+              <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
+                <span className="w-5 h-5 rounded-full border border-black/10" style={{ backgroundColor: '#DB2777' }} />
+                <span className="w-5 h-5 rounded-full border border-black/10" style={{ backgroundColor: isDark ? '#141113' : '#FFF8FA' }} />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onUpdateSettings({ palette: 'sky' })}
+              aria-pressed={settings.palette === 'sky'}
+              className={`tora-tap tora-focus min-h-[76px] p-4 rounded-[var(--tora-radius-option)] text-left flex items-center justify-between gap-3 cursor-pointer border-2 ${
+                settings.palette === 'sky'
+                  ? 'border-[var(--tora-accent-primary)] bg-[var(--tora-accent-soft-bg)]'
+                  : 'border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface-muted)] hover:bg-[var(--tora-bg-surface-hover)]'
+              }`}
+            >
+              <div className="space-y-0.5">
+                <div className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
+                  Sky Cerulean
+                </div>
+                <div className="text-[12px] text-[var(--tora-text-secondary)]">
+                  Xanh thanh dịu, tập trung
+                </div>
+              </div>
+              <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
+                <span className="w-5 h-5 rounded-full border border-black/10" style={{ backgroundColor: '#0284C7' }} />
+                <span className="w-5 h-5 rounded-full border border-black/10" style={{ backgroundColor: isDark ? '#0F141A' : '#F5FAFF' }} />
+              </span>
+            </button>
+          </div>
         </div>
       </Card>
 

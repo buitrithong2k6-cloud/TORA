@@ -96,9 +96,8 @@
    - **Lưu nháp tự động:** Ghi nhận trạng thái ngay sau mỗi câu đã chọn.
 
 5. **Bôi đen tra thuật ngữ Y khoa (`TermLookupPopover`):**
-   - Trên iPad/Safari: khi bôi đen hiện nút nổi **"Tra thuật ngữ"**; chỉ gọi AI khi bấm nút, sau đó có "Thêm vào Ghi chú câu này".
-   - Khi người dùng bôi đen từ/cụm từ trong câu hỏi, giải thích hoặc bên trong `AiDrawer`, hiển thị `TermLookupPopover` ở `z-[900]`.
-   - Gọi AI tier `fast` (`10s` timeout) kèm ngữ cảnh câu hỏi + trích dẫn nguồn giáo trình (`source`), giải thích ngắn gọn bằng tiếng Việt, ưu tiên giáo trình và kết thúc bằng mục **`📚 Nguồn:`** (nêu rõ *"Ngoài giáo trình đã nạp"* kèm nguồn uy tín nếu phải tra ngoài).
+   - Trên mọi thiết bị (đặc biệt iPad/Safari/mobile): khi bôi đen từ/cụm từ trong câu hỏi, giải thích hoặc bên trong `AiDrawer`, hiển thị thanh bấm **"Tra thuật ngữ"** cố định ở **cạnh dưới màn hình** (`z-[900]`, kèm đoạn từ đang chọn và nút đóng) để không bị menu Sao chép/Tra cứu của hệ điều hành che khuất.
+   - Chỉ gọi AI tier `fast` (`10s` timeout) khi người dùng bấm nút **"Tra thuật ngữ"**, gửi kèm ngữ cảnh câu hỏi + trích dẫn nguồn giáo trình (`source`), giải thích ngắn gọn bằng tiếng Việt, ưu tiên giáo trình và kết thúc bằng mục **`📚 Nguồn:`** (nêu rõ *"Ngoài giáo trình đã nạp"* kèm nguồn uy tín nếu phải tra ngoài).
    - Có nút **"Thêm vào Ghi chú câu này"** để lưu ngay phần giải thích vào `QuestionNote` của câu đang học.
 
 6. **Tổng kết cuối bài & AI Nhận xét (`Lesson Summary` — riêng cho từng bài):**
@@ -120,14 +119,14 @@
      - **File Markdown (`.md`)** kèm ảnh đính kèm hoặc chú thích rõ ràng.
 
 8. **Cài đặt & Sao lưu (`Settings & Backup`):**
-   - Chuyển đổi **Light Mode / Dark Mode (Espresso Charcoal)**.
+   - Chuyển đổi **Light Mode / Dark Mode** và **Bảng màu chủ đạo** (**Magenta Berry `#DB2777`** mặc định hoặc **Sky Cerulean `#0284C7`**) qua 2 thẻ xem trước trực quan trong Cài đặt + nút chuyển màu nhanh trên `TopAppBar` cạnh nút Sáng/Tối.
    - Nhập / xóa **Gemini API Key cá nhân (BYOK)** lưu cục bộ trên trình duyệt.
    - Cấu hình ngưỡng **Đạt (%)** (mặc định `80`) và ngưỡng **Mục cần ôn ưu tiên (%)** (mặc định `70`).
-   - **Export / Import Backup JSON toàn bộ dữ liệu** (tương thích ngược qua `schemaVersion`).
+   - **Export / Import Backup JSON toàn bộ dữ liệu** (tương thích ngược qua `schemaVersion`, lưu kèm `palette` và tự fallback về `'berry'` với file backup cũ).
 
 9. **PWA & Chạy Offline (Progressive Web App — Zero External Dependency):**
-   - **Web App Manifest (`public/manifest.webmanifest`):** Dùng đường dẫn tương đối (`"./"`) cho `start_url`, `scope` và `icons` để hoạt động chuẩn cả trên subpath GitHub Pages (`/TORA/`) lẫn `localhost`; chế độ `display: "standalone"`, `theme_color: "#FAF8F5"`, `background_color: "#FAF8F5"`.
-   - **Bộ Icon đa nền tảng:** Sinh đủ bộ icon PNG từ `public/favicon.svg` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png` cho Android/Desktop và `apple-touch-icon.png` `180×180` cho iOS/iPadOS) kèm meta tags `apple-mobile-web-app-capable` trong `index.html`.
+   - **Web App Manifest (`public/manifest.webmanifest`):** Dùng đường dẫn tương đối (`"./"`) cho `start_url`, `scope` và `icons` để hoạt động chuẩn cả trên subpath GitHub Pages (`/TORA/`) lẫn `localhost`; chế độ `display: "standalone"`, `theme_color: "#FFF8FA"`, `background_color: "#FFF8FA"`.
+   - **Bộ Icon đa nền tảng:** Sinh đủ bộ icon PNG màu **Magenta Berry (`#DB2777`)** từ `public/favicon.svg` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png` cho Android/Desktop và `apple-touch-icon.png` `180×180` cho iOS/iPadOS) kèm meta tags `apple-mobile-web-app-capable` và anti-FOUC cập nhật động `theme-color` theo đủ 4 tổ hợp (2 bảng màu × Light/Dark) trong `index.html`.
    - **Service Worker thuần tích hợp Vite build hook:** Tự động tạo danh sách precache toàn bộ tệp tĩnh trong `dist/` khi build (kèm hash phiên bản cache tự xoay vòng):
      - `Network-First` (fallback cache) cho yêu cầu điều hướng HTML (`index.html`).
      - `Cache-First` cho JS/CSS đã hash, manifest và icon trong cùng origin.
@@ -258,9 +257,12 @@ export interface QuestionNote extends BaseEntity {
   images?: QuestionImage[] // Tối đa 4 ảnh/ghi chú, cho phép ghi chú chỉ có ảnh
 }
 
+export type ColorPalette = 'berry' | 'sky'
+
 export interface UserSettings {
   schemaVersion: 1
   theme: 'light' | 'dark'
+  palette: ColorPalette // Mặc định: 'berry' (Magenta Berry); tùy chọn 'sky' (Sky Cerulean)
   passThreshold: number // Mặc định: 80
   weakSectionThreshold: number // Mặc định: 70
 }

@@ -1,4 +1,5 @@
 import type { ThemeMode } from '../../lib/theme.ts'
+import type { ColorPalette } from '../../types/index.ts'
 import { Button, Icon } from '../ui/index.ts'
 import { NAV_ITEMS, type AppTab } from './navigation.ts'
 
@@ -6,7 +7,9 @@ export interface TopAppBarProps {
   activeTab: AppTab
   onTabChange: (tab: AppTab) => void
   theme: ThemeMode
+  palette: ColorPalette
   onToggleTheme: () => void
+  onTogglePalette: () => void
   onImportClick?: () => void
 }
 
@@ -14,10 +17,13 @@ export function TopAppBar({
   activeTab,
   onTabChange,
   theme,
+  palette,
   onToggleTheme,
+  onTogglePalette,
   onImportClick,
 }: TopAppBarProps) {
   const isDark = theme === 'dark'
+  const isBerry = palette === 'berry'
 
   return (
     <header className="shrink-0 z-40 w-full bg-[var(--tora-bg-surface)]/95 backdrop-blur-md border-b border-[var(--tora-border-subtle)]">
@@ -60,15 +66,33 @@ export function TopAppBar({
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onTogglePalette}
+            aria-label={
+              isBerry
+                ? 'Đổi bảng màu sang Sky Cerulean'
+                : 'Đổi bảng màu sang Magenta Berry'
+            }
+            title={
+              isBerry
+                ? 'Bảng màu: Magenta Berry (bấm để đổi Sky Cerulean)'
+                : 'Bảng màu: Sky Cerulean (bấm để đổi Magenta Berry)'
+            }
+          >
+            <Icon name="palette" size={20} className="text-[var(--tora-accent-fg)]" />
+          </Button>
+
           <Button
             variant="ghost"
             size="icon"
             onClick={onToggleTheme}
             aria-label={
-              isDark ? 'Chuyển sang giao diện sáng Giấy ấm' : 'Chuyển sang giao diện tối Espresso'
+              isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
             }
-            title={isDark ? 'Chế độ sáng (Warm Paper)' : 'Chế độ tối (Espresso)'}
+            title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
           >
             <Icon name={isDark ? 'sun' : 'moon'} size={20} />
           </Button>

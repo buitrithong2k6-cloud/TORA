@@ -101,9 +101,12 @@ export interface QuestionNote extends BaseEntity {
   images?: QuestionImage[]
 }
 
+export type ColorPalette = 'berry' | 'sky'
+
 export interface UserSettings {
   schemaVersion: 1
   theme: 'light' | 'dark'
+  palette: ColorPalette
   passThreshold: number
   weakSectionThreshold: number
 }

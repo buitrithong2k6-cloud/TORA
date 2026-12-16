@@ -63,6 +63,7 @@ export interface ToraStore {
   saveGeminiApiKey: (rawKey: string) => void
   clearGeminiApiKey: () => void
   toggleTheme: () => void
+  togglePalette: () => void
   exportBackupJson: () => string
   importBackupJson: (rawJson: string) => { ok: true } | { ok: false; error: string }
 }
@@ -109,8 +110,8 @@ export function useToraStore(): ToraStore {
   }, [runLoad])
 
   useEffect(() => {
-    applyThemeToDocument(settings.theme)
-  }, [settings.theme])
+    applyThemeToDocument(settings.theme, undefined, settings.palette)
+  }, [settings.theme, settings.palette])
 
   useEffect(() => {
     let active = true
@@ -168,6 +169,11 @@ export function useToraStore(): ToraStore {
   const toggleTheme = useCallback(() => {
     const nextTheme = settingsRef.current.theme === 'dark' ? 'light' : 'dark'
     updateSettings({ theme: nextTheme })
+  }, [updateSettings])
+
+  const togglePalette = useCallback(() => {
+    const nextPalette = settingsRef.current.palette === 'berry' ? 'sky' : 'berry'
+    updateSettings({ palette: nextPalette })
   }, [updateSettings])
 
   const createFolder = useCallback(
@@ -444,6 +450,7 @@ export function useToraStore(): ToraStore {
     saveGeminiApiKey,
     clearGeminiApiKey,
     toggleTheme,
+    togglePalette,
     exportBackupJson,
     importBackupJson,
   }

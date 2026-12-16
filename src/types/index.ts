@@ -2,6 +2,7 @@ export type {
   Attempt,
   AttemptAnswer,
   BaseEntity,
+  ColorPalette,
   Folder,
   Lesson,
   LessonSection,

@@ -1,64 +1,60 @@
 # DESIGN.md — Hệ thiết kế TORA
 
-> Triết lý thị giác: **Warm Paper (Giấy ấm) × Warm Amber × Espresso Charcoal Dark** — Dịu mắt, tương phản cao, giảm ánh sáng xanh cho các phiên đọc câu hỏi Y khoa kéo dài và phản hồi xúc giác mượt 60fps. Đồng bộ 100% từ bộ thiết kế Google Stitch của TORA.
+> Triết lý thị giác: **Dual Palette — Magenta Berry (Mặc định) × Sky Cerulean** (đủ cả Light Mode và Dark Mode) — Dịu mắt, tương phản cao chuẩn học thuật Y khoa, cho phép người dùng tự do chuyển đổi giữa 2 bảng màu chủ đạo mà vẫn giữ nguyên cấu trúc và trải nghiệm 60fps.
 
 ---
 
 ## 1. Bảng Token CSS (`--tora-*`)
 
-Toàn bộ màu sắc, bề mặt, bo góc và chuyển động bắt buộc dùng CSS Custom Properties `--tora-*` (không hardcode mã hex rời rạc trong component).
+Toàn bộ màu sắc, bề mặt, bo góc và chuyển động bắt buộc dùng CSS Custom Properties `--tora-*` (không hardcode mã hex rời rạc trong component). Chế độ sáng/tối điều khiển qua lớp `.dark` trên `<html>`, còn bảng màu chủ đạo điều khiển qua thuộc tính `data-palette="berry" | "sky"` trên `<html>` (mặc định `berry`).
 
-### 1.1. Light Mode — Warm Paper (Giấy ấm, Mặc định)
+### 1.1. Bảng màu 1: Magenta Berry (Mặc định — `data-palette="berry"`)
 
-| Token | Giá trị | Vai trò sử dụng |
-| :--- | :--- | :--- |
-| `--tora-bg-canvas` | `#FAF8F5` | Nền kem giấy ấm tổng thể, giảm ánh sáng xanh khi đọc dài |
-| `--tora-bg-surface` | `#FFFFFF` | Bề mặt thẻ nội dung chính, card câu hỏi, bento block, Top/Bottom bar |
-| `--tora-bg-surface-muted` | `#F3EFEA` | Bề mặt phụ, thanh tiến độ track, chip bộ lọc, khung giải thích |
-| `--tora-bg-surface-hover` | `#ECE7E0` | Trạng thái hover nhẹ trên bề mặt ấm |
-| `--tora-border-subtle` | `rgba(31, 26, 20, 0.08)` | Viền ấm siêu mảnh tách lớp thẻ |
-| `--tora-border-strong` | `rgba(31, 26, 20, 0.18)` | Viền khi hover, focus hoặc ngăn cách rõ |
-| `--tora-text-primary` | `#1F1A14` | Charcoal Ink — tiêu đề, nội dung câu hỏi, đáp án |
-| `--tora-text-secondary` | `#6B635B` | Warm Muted — nhãn phụ, mô tả, metadata |
-| `--tora-text-muted` | `#8E8479` | Placeholder, chú thích ít ưu tiên |
-| `--tora-accent-primary` | `#D97706` | **Warm Amber** — Primary CTA (`+ Nạp JSON`, `Ôn tập`, `Bắt đầu`, `Làm lại câu sai`, `Xuất Word`, `Tiếp`), thanh tiến trình, trạng thái chọn, tab BottomNav đang chọn |
-| `--tora-accent-primary-hover` | `#B45309` | Amber Deep — hover/nhấn mạnh của Primary CTA |
-| `--tora-accent-primary-active` | `#92400E` | Trạng thái active/press của Primary CTA |
-| `--tora-accent-soft-bg` | `rgba(217, 119, 6, 0.12)` | Nền hổ phách dịu cho icon container, chip/card đang chọn |
-| `--tora-accent-fg` | `#B45309` | Chữ/icon hổ phách tương phản cao trên nền sáng hoặc nền soft |
-| `--tora-text-on-accent` | `#FFFFFF` | Chữ trắng sắc nét trên nền `#D97706` / `#B45309` |
-| `--tora-accent-info` | `#006096` | Tertiary Blue — chỉ số điểm số / xu hướng |
-| `--tora-accent-info-bg` | `rgba(0, 96, 150, 0.10)` | Nền badge điểm số |
-| `--tora-focus-ring` | `rgba(217, 119, 6, 0.40)` | Viền focus bàn phím chuẩn accessibility |
-| `--tora-shadow-card` | `0 1px 2px rgba(31, 26, 20, 0.04), 0 4px 12px rgba(31, 26, 20, 0.03)` | Bóng đổ cực nhẹ cho thẻ nổi trên giấy ấm |
-| `--tora-scrim` | `rgba(20, 19, 17, 0.48)` | Lớp phủ nền cho Bottom Sheet / Modal |
+| Token | Light Mode | Dark Mode (`.dark`) | Vai trò sử dụng |
+| :--- | :--- | :--- | :--- |
+| `--tora-bg-canvas` | `#FFF8FA` | `#141113` | Nền tổng thể (Blush White / Plum Charcoal) |
+| `--tora-bg-surface` | `#FFFFFF` | `#1E191C` | Bề mặt thẻ nội dung chính, card câu hỏi, Top/Bottom bar |
+| `--tora-bg-surface-muted` | `#F3EBF8` | `#262024` | Bề mặt phụ, track tiến độ, chip lọc, khung giải thích |
+| `--tora-bg-surface-hover` | `#EDE5F2` | `#2E272C` | Trạng thái hover nhẹ trên bề mặt |
+| `--tora-border-subtle` | `rgba(30, 27, 36, 0.09)` | `rgba(245, 240, 243, 0.08)` | Viền siêu mảnh tách lớp thẻ |
+| `--tora-border-strong` | `rgba(30, 27, 36, 0.18)` | `rgba(245, 240, 243, 0.17)` | Viền khi hover, focus hoặc ngăn cách rõ |
+| `--tora-text-primary` | `#1E1B24` | `#F5F0F3` | Tiêu đề, nội dung câu hỏi, đáp án |
+| `--tora-text-secondary` | `#594047` | `#B7A9B1` | Nhãn phụ, mô tả, metadata |
+| `--tora-text-muted` | `#8D6F77` | `#8B7B84` | Placeholder, chú thích ít ưu tiên |
+| `--tora-accent-primary` | `#DB2777` | `#DB2777` | **Magenta Berry** — Primary CTA, thanh tiến độ, trạng thái chọn |
+| `--tora-accent-primary-hover` | `#BE185D` | `#F472B6` | Hover/nhấn mạnh của Primary CTA |
+| `--tora-accent-primary-active` | `#9D174D` | `#BE185D` | Active/Press của Primary CTA |
+| `--tora-accent-soft-bg` | `rgba(219, 39, 119, 0.11)` | `rgba(244, 114, 182, 0.16)` | Nền dịu cho icon container, chip/tab đang chọn |
+| `--tora-accent-fg` | `#B7005E` | `#F472B6` | Chữ/icon chủ đạo tương phản cao |
+| `--tora-text-on-accent` | `#FFFFFF` | `#FFFFFF` | Chữ trắng sắc nét trên nền `#DB2777` |
+| `--tora-accent-info` | `#7C3AED` | `#C4B5FD` | Nhãn mục giáo trình / điểm nhấn thông tin |
+| `--tora-accent-info-bg` | `rgba(124, 58, 237, 0.10)` | `rgba(196, 181, 253, 0.15)` | Nền badge thông tin |
+| `--tora-focus-ring` | `rgba(219, 39, 119, 0.42)` | `rgba(244, 114, 182, 0.50)` | Viền focus bàn phím chuẩn accessibility |
 
-### 1.2. Dark Mode (`.dark` — Espresso Charcoal)
+### 1.2. Bảng màu 2: Sky Cerulean (`data-palette="sky"`)
 
-| Token | Giá trị | Vai trò sử dụng |
-| :--- | :--- | :--- |
-| `--tora-bg-canvas` | `#141311` | Nền Espresso Charcoal trầm sâu, đọc ban đêm dịu mắt |
-| `--tora-bg-surface` | `#1E1C19` | Bề mặt thẻ chính hòa quyện không viền gắt |
-| `--tora-bg-surface-muted` | `#26231F` | Bề mặt phụ, thanh công cụ, khung giải thích, ô đáp án chưa chọn |
-| `--tora-bg-surface-hover` | `#2E2A25` | Trạng thái hover thẻ/nút phụ |
-| `--tora-border-subtle` | `rgba(255, 255, 255, 0.07)` | Viền siêu mảnh tách lớp không gây chói |
-| `--tora-border-strong` | `rgba(255, 255, 255, 0.16)` | Viền khi hover hoặc ngăn cách rõ |
-| `--tora-text-primary` | `#F4F2EC` | Chữ chính (trắng ngà ấm, tương phản cao) |
-| `--tora-text-secondary` | `#A39E93` | Chữ phụ, mô tả, metadata |
-| `--tora-text-muted` | `#7C766C` | Placeholder, chú thích thứ cấp |
-| `--tora-accent-primary` | `#D97706` | **Warm Amber** — đồng bộ sắc hổ phách ấm cho CTA chính, thanh tiến trình, trạng thái đang chọn & BottomNav active |
-| `--tora-accent-primary-hover` | `#F59E0B` | Amber Bright — hover của Primary CTA trên nền tối |
-| `--tora-accent-primary-active` | `#B45309` | Active/Press của Primary CTA |
-| `--tora-accent-soft-bg` | `rgba(217, 119, 6, 0.15)` | Nền hổ phách trầm cho icon container, card/chip đang chọn |
-| `--tora-accent-fg` | `#F59E0B` | Chữ/icon hổ phách sáng rõ trên nền Espresso |
-| `--tora-text-on-accent` | `#FFFFFF` | Chữ trắng trên nền nút CTA `#D97706` |
-| `--tora-accent-info` | `#8FD5FF` | Tertiary Blue sáng dịu cho badge điểm số trên nền tối |
-| `--tora-accent-info-bg` | `rgba(143, 213, 255, 0.14)` | Nền badge điểm số |
-| `--tora-focus-ring` | `rgba(245, 158, 11, 0.50)` | Viền focus bàn phím tương phản cao |
-| `--tora-shadow-card` | `0 2px 12px rgba(0, 0, 0, 0.28)` | Bóng đổ nhẹ giữ chiều sâu trên nền tối |
-| `--tora-scrim` | `rgba(0, 0, 0, 0.62)` | Lớp phủ nền cho Bottom Sheet / Modal |
+| Token | Light Mode | Dark Mode (`.dark`) | Vai trò sử dụng |
+| :--- | :--- | :--- | :--- |
+| `--tora-bg-canvas` | `#F5FAFF` | `#0F141A` | Nền tổng thể (Cool Sky White / Deep Slate Charcoal) |
+| `--tora-bg-surface` | `#FFFFFF` | `#171E26` | Bề mặt thẻ nội dung chính, card câu hỏi, Top/Bottom bar |
+| `--tora-bg-surface-muted` | `#EBF4FF` | `#1E2732` | Bề mặt phụ, track tiến độ, chip lọc, khung giải thích |
+| `--tora-bg-surface-hover` | `#DFEEFF` | `#25303D` | Trạng thái hover nhẹ trên bề mặt |
+| `--tora-border-subtle` | `rgba(15, 23, 42, 0.08)` | `rgba(240, 246, 252, 0.08)` | Viền siêu mảnh tách lớp thẻ |
+| `--tora-border-strong` | `rgba(15, 23, 42, 0.18)` | `rgba(240, 246, 252, 0.17)` | Viền khi hover, focus hoặc ngăn cách rõ |
+| `--tora-text-primary` | `#0F172A` | `#F0F6FC` | Tiêu đề, nội dung câu hỏi, đáp án |
+| `--tora-text-secondary` | `#475569` | `#A5B4C6` | Nhãn phụ, mô tả, metadata |
+| `--tora-text-muted` | `#64748B` | `#7B8CA0` | Placeholder, chú thích ít ưu tiên |
+| `--tora-accent-primary` | `#0284C7` | `#0284C7` | **Sky Cerulean** — Primary CTA, thanh tiến độ, trạng thái chọn |
+| `--tora-accent-primary-hover` | `#0369A1` | `#38BDF8` | Hover/nhấn mạnh của Primary CTA |
+| `--tora-accent-primary-active` | `#075985` | `#0369A1` | Active/Press của Primary CTA |
+| `--tora-accent-soft-bg` | `rgba(2, 132, 199, 0.11)` | `rgba(56, 189, 248, 0.15)` | Nền dịu cho icon container, chip/tab đang chọn |
+| `--tora-accent-fg` | `#0369A1` | `#38BDF8` | Chữ/icon chủ đạo tương phản cao |
+| `--tora-text-on-accent` | `#FFFFFF` | `#FFFFFF` | Chữ trắng sắc nét trên nền `#0284C7` |
+| `--tora-accent-info` | `#006194` | `#93CCFF` | Nhãn mục giáo trình / điểm nhấn thông tin |
+| `--tora-accent-info-bg` | `rgba(0, 97, 148, 0.10)` | `rgba(147, 204, 255, 0.14)` | Nền badge thông tin |
+| `--tora-focus-ring` | `rgba(2, 132, 199, 0.40)` | `rgba(56, 189, 248, 0.50)` | Viền focus bàn phím chuẩn accessibility |
 
-### 1.3. Semantic Status Tokens (Light & Dark)
+### 1.3. Semantic Status Tokens (Dùng chung cho cả 2 bảng màu — tách biệt màu chủ đạo)
 
 | Nhóm trạng thái | Token | Light Mode | Dark Mode | Ý nghĩa |
 | :--- | :--- | :--- | :--- | :--- |
@@ -70,7 +66,7 @@ Toàn bộ màu sắc, bề mặt, bo góc và chuyển động bắt buộc dù
 | | `--tora-status-wrong-bg` | `rgba(200, 62, 77, 0.10)` | `rgba(244, 140, 148, 0.12)` | Nền thẻ đáp án sai |
 | | `--tora-status-wrong-border` | `rgba(200, 62, 77, 0.35)` | `rgba(244, 140, 148, 0.45)` | Viền thẻ đáp án sai |
 | | `--tora-status-wrong-on` | `#FFFFFF` | `#0F0E0C` | Chữ trên keycap đáp án sai |
-| **Gắn cờ / Cần ôn (Amber/Gold)** | `--tora-status-flag-fg` | `#B45309` | `#F2D675` | Chữ/icon câu đã lưu, cảnh báo ôn tập |
+| **Gắn cờ / Cảnh báo (Amber)** | `--tora-status-flag-fg` | `#B45309` | `#F2D675` | Chữ/icon câu đã lưu, cảnh báo dễ nhầm |
 | | `--tora-status-flag-bg` | `rgba(217, 119, 6, 0.12)` | `rgba(242, 214, 117, 0.14)` | Nền chip/thẻ gắn cờ |
 | | `--tora-status-flag-border` | `rgba(180, 83, 9, 0.30)` | `rgba(242, 214, 117, 0.32)` | Viền chip/thẻ gắn cờ |
 

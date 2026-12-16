@@ -169,7 +169,9 @@ export function App() {
           setActiveTab(tab)
         }}
         theme={store.settings.theme}
+        palette={store.settings.palette}
         onToggleTheme={store.toggleTheme}
+        onTogglePalette={store.togglePalette}
         onImportClick={() => openImport(null)}
       >
         {store.storageWarning && !dismissStorageBanner ? (

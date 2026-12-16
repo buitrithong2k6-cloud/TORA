@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ThemeMode } from '../../lib/theme.ts'
+import type { ColorPalette } from '../../types/index.ts'
 import { BottomNavBar } from './BottomNavBar.tsx'
 import type { AppTab } from './navigation.ts'
 import { TopAppBar } from './TopAppBar.tsx'
@@ -8,7 +9,9 @@ export interface AppShellProps {
   activeTab: AppTab
   onTabChange: (tab: AppTab) => void
   theme: ThemeMode
+  palette: ColorPalette
   onToggleTheme: () => void
+  onTogglePalette: () => void
   onImportClick?: () => void
   maxWidthClass?: string
   children: ReactNode
@@ -18,7 +21,9 @@ export function AppShell({
   activeTab,
   onTabChange,
   theme,
+  palette,
   onToggleTheme,
+  onTogglePalette,
   onImportClick,
   maxWidthClass = 'max-w-5xl',
   children,
@@ -29,7 +34,9 @@ export function AppShell({
         activeTab={activeTab}
         onTabChange={onTabChange}
         theme={theme}
+        palette={palette}
         onToggleTheme={onToggleTheme}
+        onTogglePalette={onTogglePalette}
         onImportClick={onImportClick}
       />
 

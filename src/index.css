@@ -2,38 +2,39 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
+:root,
+:root[data-palette='berry'] {
   color-scheme: light;
 
   /* Typography */
   --tora-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --tora-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Light Mode — Warm Paper (Giấy ấm) */
-  --tora-bg-canvas: #FAF8F5;
+  /* Light Mode — Magenta Berry (Mặc định) */
+  --tora-bg-canvas: #FFF8FA;
   --tora-bg-surface: #FFFFFF;
-  --tora-bg-surface-muted: #F3EFEA;
-  --tora-bg-surface-hover: #ECE7E0;
-  --tora-border-subtle: rgba(31, 26, 20, 0.08);
-  --tora-border-strong: rgba(31, 26, 20, 0.18);
-  --tora-text-primary: #1F1A14;
-  --tora-text-secondary: #6B635B;
-  --tora-text-muted: #8E8479;
+  --tora-bg-surface-muted: #F3EBF8;
+  --tora-bg-surface-hover: #EDE5F2;
+  --tora-border-subtle: rgba(30, 27, 36, 0.09);
+  --tora-border-strong: rgba(30, 27, 36, 0.18);
+  --tora-text-primary: #1E1B24;
+  --tora-text-secondary: #594047;
+  --tora-text-muted: #8D6F77;
 
-  /* Primary & Supporting Accents */
-  --tora-accent-primary: #D97706;
-  --tora-accent-primary-hover: #B45309;
-  --tora-accent-primary-active: #92400E;
-  --tora-accent-soft-bg: rgba(217, 119, 6, 0.12);
-  --tora-accent-fg: #B45309;
+  /* Primary & Supporting Accents — Magenta Berry */
+  --tora-accent-primary: #DB2777;
+  --tora-accent-primary-hover: #BE185D;
+  --tora-accent-primary-active: #9D174D;
+  --tora-accent-soft-bg: rgba(219, 39, 119, 0.11);
+  --tora-accent-fg: #B7005E;
   --tora-text-on-accent: #FFFFFF;
-  --tora-accent-info: #006096;
-  --tora-accent-info-bg: rgba(0, 96, 150, 0.10);
-  --tora-focus-ring: rgba(217, 119, 6, 0.40);
-  --tora-shadow-card: 0 1px 2px rgba(31, 26, 20, 0.04), 0 4px 12px rgba(31, 26, 20, 0.03);
-  --tora-scrim: rgba(20, 19, 17, 0.48);
+  --tora-accent-info: #7C3AED;
+  --tora-accent-info-bg: rgba(124, 58, 237, 0.10);
+  --tora-focus-ring: rgba(219, 39, 119, 0.42);
+  --tora-shadow-card: 0 1px 2px rgba(30, 27, 36, 0.04), 0 4px 12px rgba(30, 27, 36, 0.04);
+  --tora-scrim: rgba(22, 18, 20, 0.50);
 
-  /* Semantic Status (Light) */
+  /* Semantic Status (Light — tách biệt màu chủ đạo) */
   --tora-status-correct-fg: #16794B;
   --tora-status-correct-bg: rgba(22, 121, 75, 0.10);
   --tora-status-correct-border: rgba(22, 121, 75, 0.35);
@@ -56,32 +57,33 @@
   --tora-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.dark {
+.dark,
+.dark[data-palette='berry'] {
   color-scheme: dark;
 
-  /* Dark Mode — Espresso Charcoal */
-  --tora-bg-canvas: #141311;
-  --tora-bg-surface: #1E1C19;
-  --tora-bg-surface-muted: #26231F;
-  --tora-bg-surface-hover: #2E2A25;
-  --tora-border-subtle: rgba(255, 255, 255, 0.07);
-  --tora-border-strong: rgba(255, 255, 255, 0.16);
-  --tora-text-primary: #F4F2EC;
-  --tora-text-secondary: #A39E93;
-  --tora-text-muted: #7C766C;
+  /* Dark Mode — Magenta Berry */
+  --tora-bg-canvas: #141113;
+  --tora-bg-surface: #1E191C;
+  --tora-bg-surface-muted: #262024;
+  --tora-bg-surface-hover: #2E272C;
+  --tora-border-subtle: rgba(245, 240, 243, 0.08);
+  --tora-border-strong: rgba(245, 240, 243, 0.17);
+  --tora-text-primary: #F5F0F3;
+  --tora-text-secondary: #B7A9B1;
+  --tora-text-muted: #8B7B84;
 
-  /* Primary & Supporting Accents */
-  --tora-accent-primary: #D97706;
-  --tora-accent-primary-hover: #F59E0B;
-  --tora-accent-primary-active: #B45309;
-  --tora-accent-soft-bg: rgba(217, 119, 6, 0.15);
-  --tora-accent-fg: #F59E0B;
+  /* Primary & Supporting Accents — Magenta Berry Dark */
+  --tora-accent-primary: #DB2777;
+  --tora-accent-primary-hover: #F472B6;
+  --tora-accent-primary-active: #BE185D;
+  --tora-accent-soft-bg: rgba(244, 114, 182, 0.16);
+  --tora-accent-fg: #F472B6;
   --tora-text-on-accent: #FFFFFF;
-  --tora-accent-info: #8FD5FF;
-  --tora-accent-info-bg: rgba(143, 213, 255, 0.14);
-  --tora-focus-ring: rgba(245, 158, 11, 0.50);
-  --tora-shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
-  --tora-scrim: rgba(0, 0, 0, 0.62);
+  --tora-accent-info: #C4B5FD;
+  --tora-accent-info-bg: rgba(196, 181, 253, 0.15);
+  --tora-focus-ring: rgba(244, 114, 182, 0.50);
+  --tora-shadow-card: 0 2px 12px rgba(0, 0, 0, 0.30);
+  --tora-scrim: rgba(0, 0, 0, 0.64);
 
   /* Semantic Status (Dark) */
   --tora-status-correct-fg: #63D99F;
@@ -95,6 +97,62 @@
   --tora-status-flag-fg: #F2D675;
   --tora-status-flag-bg: rgba(242, 214, 117, 0.14);
   --tora-status-flag-border: rgba(242, 214, 117, 0.32);
+}
+
+:root[data-palette='sky'] {
+  color-scheme: light;
+
+  /* Light Mode — Sky Cerulean */
+  --tora-bg-canvas: #F5FAFF;
+  --tora-bg-surface: #FFFFFF;
+  --tora-bg-surface-muted: #EBF4FF;
+  --tora-bg-surface-hover: #DFEEFF;
+  --tora-border-subtle: rgba(15, 23, 42, 0.08);
+  --tora-border-strong: rgba(15, 23, 42, 0.18);
+  --tora-text-primary: #0F172A;
+  --tora-text-secondary: #475569;
+  --tora-text-muted: #64748B;
+
+  /* Primary & Supporting Accents — Sky Cerulean */
+  --tora-accent-primary: #0284C7;
+  --tora-accent-primary-hover: #0369A1;
+  --tora-accent-primary-active: #075985;
+  --tora-accent-soft-bg: rgba(2, 132, 199, 0.11);
+  --tora-accent-fg: #0369A1;
+  --tora-text-on-accent: #FFFFFF;
+  --tora-accent-info: #006194;
+  --tora-accent-info-bg: rgba(0, 97, 148, 0.10);
+  --tora-focus-ring: rgba(2, 132, 199, 0.40);
+  --tora-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --tora-scrim: rgba(15, 20, 26, 0.50);
+}
+
+.dark[data-palette='sky'] {
+  color-scheme: dark;
+
+  /* Dark Mode — Sky Cerulean */
+  --tora-bg-canvas: #0F141A;
+  --tora-bg-surface: #171E26;
+  --tora-bg-surface-muted: #1E2732;
+  --tora-bg-surface-hover: #25303D;
+  --tora-border-subtle: rgba(240, 246, 252, 0.08);
+  --tora-border-strong: rgba(240, 246, 252, 0.17);
+  --tora-text-primary: #F0F6FC;
+  --tora-text-secondary: #A5B4C6;
+  --tora-text-muted: #7B8CA0;
+
+  /* Primary & Supporting Accents — Sky Cerulean Dark */
+  --tora-accent-primary: #0284C7;
+  --tora-accent-primary-hover: #38BDF8;
+  --tora-accent-primary-active: #0369A1;
+  --tora-accent-soft-bg: rgba(56, 189, 248, 0.15);
+  --tora-accent-fg: #38BDF8;
+  --tora-text-on-accent: #FFFFFF;
+  --tora-accent-info: #93CCFF;
+  --tora-accent-info-bg: rgba(147, 204, 255, 0.14);
+  --tora-focus-ring: rgba(56, 189, 248, 0.50);
+  --tora-shadow-card: 0 2px 12px rgba(0, 0, 0, 0.30);
+  --tora-scrim: rgba(0, 0, 0, 0.64);
 }
 
 html {

@@ -1,11 +1,19 @@
 import type { UserSettings } from '../types/index.ts'
-import { isThemeMode, saveStoredTheme, type StorageLike } from './theme.ts'
+import {
+  DEFAULT_COLOR_PALETTE,
+  isColorPalette,
+  isThemeMode,
+  saveStoredPalette,
+  saveStoredTheme,
+  type StorageLike,
+} from './theme.ts'
 
 export const SETTINGS_STORAGE_KEY = 'tora:settings:v1'
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   schemaVersion: 1,
   theme: 'light',
+  palette: DEFAULT_COLOR_PALETTE,
   passThreshold: 80,
   weakSectionThreshold: 70,
 }
@@ -25,6 +33,9 @@ export function normalizeUserSettings(raw: unknown): UserSettings {
   return {
     schemaVersion: 1,
     theme: isThemeMode(obj.theme) ? obj.theme : DEFAULT_USER_SETTINGS.theme,
+    palette: isColorPalette(obj.palette)
+      ? obj.palette
+      : DEFAULT_USER_SETTINGS.palette,
     passThreshold: clampThreshold(obj.passThreshold, DEFAULT_USER_SETTINGS.passThreshold),
     weakSectionThreshold: clampThreshold(
       obj.weakSectionThreshold,
@@ -64,6 +75,7 @@ export function saveUserSettings(
     }
     target.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(normalized))
     saveStoredTheme(normalized.theme, target)
+    saveStoredPalette(normalized.palette, target)
     return true
   } catch {
     return false

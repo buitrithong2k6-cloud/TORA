@@ -159,22 +159,34 @@ export function TermLookupPopover({
 
   if (!expanded) {
     return createPortal(
-      <div
-        className="fixed z-[900] -translate-x-1/2"
-        style={{ left: `${anchor.x}px`, top: `${anchor.y}px` }}
-      >
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Icon name="sparkle" size={16} />}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            void runLookup()
-          }}
-          className="shadow-lg"
-        >
-          Tra thuật ngữ
-        </Button>
+      <div className="fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 bottom-20 sm:bottom-5 z-[900] flex justify-center pointer-events-none tora-safe-bottom">
+        <div className="pointer-events-auto flex items-center gap-2 max-w-md w-full sm:w-auto rounded-[var(--tora-radius-pill)] border border-[var(--tora-border-strong)] bg-[var(--tora-bg-surface)] p-1.5 pl-3.5 shadow-xl">
+          <span className="text-[13px] font-medium text-[var(--tora-text-secondary)] truncate flex-1 sm:max-w-[200px]">
+            “{anchor.term}”
+          </span>
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Icon name="sparkle" size={16} />}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              void runLookup()
+            }}
+            className="rounded-[var(--tora-radius-pill)] shrink-0"
+          >
+            Tra thuật ngữ
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Ẩn thanh tra thuật ngữ"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={closeAll}
+            className="rounded-[var(--tora-radius-pill)] shrink-0"
+          >
+            <Icon name="close" size={16} />
+          </Button>
+        </div>
       </div>,
       document.body,
     )

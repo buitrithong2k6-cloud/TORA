@@ -22,6 +22,7 @@ export function createBackupPayload(
     settings: {
       schemaVersion: 1,
       theme: settings.theme,
+      palette: settings.palette,
       passThreshold: settings.passThreshold,
       weakSectionThreshold: settings.weakSectionThreshold,
       // Không xuất geminiApiKey ra file backup để bảo mật key cá nhân
@@ -100,6 +101,7 @@ export function parseBackupPayload(rawJson: string): BackupParseResult {
     const normalized = normalizeUserSettings(parsed.settings)
     importedSettings = {
       theme: normalized.theme,
+      palette: normalized.palette,
       passThreshold: normalized.passThreshold,
       weakSectionThreshold: normalized.weakSectionThreshold,
     }

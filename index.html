@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#FAF8F5" />
+    <meta name="theme-color" content="#FFF8FA" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="TORA" />
@@ -27,12 +27,22 @@
     <script>
       ;(function () {
         try {
-          var saved = window.localStorage.getItem('tora:theme:v1')
-          var isDark = saved === 'dark'
+          var savedTheme = window.localStorage.getItem('tora:theme:v1')
+          var savedPalette = window.localStorage.getItem('tora:palette:v1')
+          var isDark = savedTheme === 'dark'
+          var palette = savedPalette === 'sky' ? 'sky' : 'berry'
+          var root = document.documentElement
           if (isDark) {
-            document.documentElement.classList.add('dark')
-            var meta = document.querySelector('meta[name="theme-color"]')
-            if (meta) meta.setAttribute('content', '#141311')
+            root.classList.add('dark')
+          }
+          root.setAttribute('data-palette', palette)
+          var colors = {
+            berry: { light: '#FFF8FA', dark: '#141113' },
+            sky: { light: '#F5FAFF', dark: '#0F141A' },
+          }
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) {
+            meta.setAttribute('content', colors[palette][isDark ? 'dark' : 'light'])
           }
         } catch (_err) {
           // Safe fallback on Safari Private Mode or restricted storage
