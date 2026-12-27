@@ -37,6 +37,7 @@ export interface QuestionSource {
 export interface QuestionImage {
   id: string
   dataUrl: string
+  storagePath?: string
   caption?: string
   widthPercent?: number
 }
@@ -135,3 +136,37 @@ export interface LessonSectionBreakdown {
   accuracyPercent: number
   isWeak: boolean
 }
+
+export type SyncCollectionName =
+  | 'folders'
+  | 'lessons'
+  | 'attempts'
+  | 'savedQuestions'
+  | 'notes'
+
+export type SyncTombstones = Record<SyncCollectionName, Record<string, number>>
+
+export interface CloudSyncPayload {
+  schemaVersion: 1
+  syncedAt: number
+  settingsUpdatedAt: number
+  data: ToraDatabaseSnapshot
+  settings: UserSettings
+  deletedIds: SyncTombstones
+}
+
+export type CloudSyncState =
+  | 'unconfigured'
+  | 'signed_out'
+  | 'idle'
+  | 'syncing'
+  | 'synced'
+  | 'error'
+
+export interface CloudSyncUser {
+  id: string
+  email: string | null
+  fullName: string | null
+  avatarUrl: string | null
+}
+

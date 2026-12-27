@@ -134,9 +134,15 @@
    - **Thông báo cập nhật chủ động (Non-intrusive Update Banner):** Khi phát hiện Service Worker mới ở trạng thái `waiting`, hiển thị thanh thông báo nhỏ gọn (`z-[600]`, nút chạm `>= 44×44px`) với thông điệp *"Đã có phiên bản TORA mới"* và nút **"Cập nhật ngay"** (gửi `SKIP_WAITING` và reload chỉ khi người dùng bấm) + nút **"Để sau"**, không tự reload làm gián đoạn lúc đang làm bài.
    - Không hiển thị thêm UI hướng dẫn cài đặt trong Cài đặt.
 
+10. **Đồng bộ tài khoản Google (Supabase Cloud Sync — Local-First 2 chiều):**
+    - **Xác thực:** Google OAuth chuẩn **PKCE** (`flowType: 'pkce'`, `detectSessionInUrl: true`, storage wrapper bọc `try/catch` an toàn cho Safari iPadOS PWA).
+    - **Cơ chế dữ liệu:** Bảng `public.user_cloud_states` (1 user = 1 dòng JSONB, bật RLS) lưu `folders`, `lessons`, `attempts`, `savedQuestions`, `notes`, `settings` (`theme`, `palette`, `passThreshold`, `weakSectionThreshold`, `settingsUpdatedAt`) và `deletedIds` (tombstone dọn sau 90 ngày). **Tuyệt đối không đồng bộ `tora_gemini_api_key`**.
+    - **Tách ảnh khỏi JSONB:** Ảnh minh họa câu hỏi & ghi chú (`QuestionImage`) được thêm `storagePath?: string`; khi Push sẽ tải `Blob` lên private bucket `tora-images` (`{user_id}/{image_id}.{ext}`), lược bỏ `dataUrl` khỏi payload JSONB; khi Pull sẽ tải ảnh còn thiếu về `dataUrl` trong IndexedDB để vẫn học offline 100%.
+    - **Hợp nhất & kích hoạt:** Merge bất biến từng entity theo `updatedAt` (Last-Write-Wins, hòa ưu tiên local, tombstone thắng nếu `deletedAt >= updatedAt`); tự động Push với debounce **`2000ms`** sau thao tác học tập và Pull/Merge khi quay lại tab (`visibilitychange`, cooldown `5s`), kèm nút **Đồng bộ ngay** trong Cài đặt.
+    - **Fallback an toàn khi thiếu env:** Nếu chưa cấu hình `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, ứng dụng vẫn chạy Local-first 100% và hiển thị hướng dẫn cài đặt từ `supabase/schema.sql` + `.env.example`.
+
 ### 3.2. Ngoài phạm vi MVP (Out-of-scope)
 
-- Đăng nhập tài khoản, backend server riêng hoặc đồng bộ đám mây.
 - Audio, phát âm, đọc văn bản (TTS) hay ghi âm.
 - Câu hỏi chọn nhiều đáp án đúng (Multi-select).
 - Lưu lịch sử hội thoại chat trong AI Drawer.

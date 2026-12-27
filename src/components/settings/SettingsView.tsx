@@ -1,11 +1,14 @@
 import { useState, type ChangeEvent } from 'react'
+import type { AuthSyncController } from '../../hooks/useAuthSync.ts'
 import { triggerTextFileDownload } from '../../lib/exportNotes.ts'
 import type { UserSettings } from '../../types/index.ts'
 import { Badge, Button, Card, ErrorBanner, Icon } from '../ui/index.ts'
+import { CloudSyncCard } from './CloudSyncCard.tsx'
 
 export interface SettingsViewProps {
   settings: UserSettings
   geminiApiKey: string
+  authSync: AuthSyncController
   onUpdateSettings: (patch: Partial<UserSettings>) => void
   onSaveGeminiApiKey: (apiKey: string) => void
   onClearGeminiApiKey: () => void
@@ -16,6 +19,7 @@ export interface SettingsViewProps {
 export function SettingsView({
   settings,
   geminiApiKey,
+  authSync,
   onUpdateSettings,
   onSaveGeminiApiKey,
   onClearGeminiApiKey,
@@ -194,6 +198,8 @@ export function SettingsView({
           </div>
         </div>
       </Card>
+
+      <CloudSyncCard authSync={authSync} />
 
       <Card radius="bento" className="space-y-4">
         <div className="flex items-start justify-between gap-2">

@@ -12,6 +12,7 @@ import { PreStartSheet } from './components/quiz/PreStartSheet.tsx'
 import { QuizSessionContainer } from './components/quiz/QuizSessionContainer.tsx'
 import { SettingsView } from './components/settings/SettingsView.tsx'
 import { ErrorBanner } from './components/ui/index.ts'
+import { useAuthSync } from './hooks/useAuthSync.ts'
 import { useToraStore } from './hooks/useToraStore.ts'
 import { registerToraServiceWorker } from './lib/pwa.ts'
 import { getSavedQuestionIdSet } from './lib/quizStats.ts'
@@ -19,6 +20,7 @@ import type { Attempt, Lesson } from './types/index.ts'
 
 export function App() {
   const store = useToraStore()
+  const authSync = useAuthSync(store)
   const [activeTab, setActiveTab] = useState<AppTab>('library')
   const [importModalOpen, setImportModalOpen] = useState<boolean>(false)
   const [importDefaultFolderId, setImportDefaultFolderId] = useState<string | null>(null)
@@ -220,6 +222,7 @@ export function App() {
           <SettingsView
             settings={store.settings}
             geminiApiKey={store.geminiApiKey}
+            authSync={authSync}
             onUpdateSettings={store.updateSettings}
             onSaveGeminiApiKey={store.saveGeminiApiKey}
             onClearGeminiApiKey={store.clearGeminiApiKey}
