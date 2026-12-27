@@ -16,6 +16,8 @@ create table if not exists public.user_cloud_states (
 
 alter table public.user_cloud_states enable row level security;
 
+grant select, insert, update, delete on table public.user_cloud_states to authenticated;
+
 drop policy if exists "Users manage own cloud state" on public.user_cloud_states;
 create policy "Users manage own cloud state"
   on public.user_cloud_states

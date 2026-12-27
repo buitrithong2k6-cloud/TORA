@@ -18,6 +18,7 @@ import type {
 } from '../../types/index.ts'
 import { QuestionImagesBlock } from '../quiz/QuestionImagesBlock.tsx'
 import {
+  ActionMenu,
   Badge,
   Button,
   Card,
@@ -215,24 +216,33 @@ export function NotesHubView({
         </div>
 
         {filteredNotes.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<Icon name="document" size={17} />}
-              onClick={handleExportWord}
-            >
-              Xuất Word (.doc)
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              leftIcon={<Icon name="download" size={17} />}
-              onClick={handleExportMarkdown}
-            >
-              Xuất Markdown (.md)
-            </Button>
-          </div>
+          <ActionMenu
+            ariaLabel="Xuất ghi chú"
+            trigger={
+              <Button
+                variant="primary"
+                size="md"
+                leftIcon={<Icon name="download" size={17} />}
+                rightIcon={<Icon name="chevron-down" size={15} />}
+              >
+                Xuất
+              </Button>
+            }
+            items={[
+              {
+                id: 'export-word',
+                label: 'Xuất Word (.doc)',
+                icon: 'document',
+                onSelect: handleExportWord,
+              },
+              {
+                id: 'export-markdown',
+                label: 'Xuất Markdown (.md)',
+                icon: 'download',
+                onSelect: handleExportMarkdown,
+              },
+            ]}
+          />
         ) : null}
       </div>
 
@@ -240,7 +250,6 @@ export function NotesHubView({
         <EmptyState
           icon="notes"
           title="Chưa có ghi chú thuật ngữ nào"
-          description="Khi luyện tập câu hỏi Y khoa, bạn có thể bôi đen thuật ngữ để tra cứu AI và lưu trực tiếp vào ghi chú, sau đó xuất file Word (.doc) hoặc Markdown (.md)."
           actions={
             <Button
               variant="primary"

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   AppShell,
   PwaUpdateBanner,
-  type AppTab,
 } from './components/layout/index.ts'
 import { HomeLibraryView } from './components/library/HomeLibraryView.tsx'
 import { ImportLessonModal } from './components/library/ImportLessonModal.tsx'
@@ -10,7 +9,7 @@ import { NotesHubView } from './components/notes/NotesHubView.tsx'
 import { LessonSummaryView } from './components/quiz/LessonSummaryView.tsx'
 import { PreStartSheet } from './components/quiz/PreStartSheet.tsx'
 import { QuizSessionContainer } from './components/quiz/QuizSessionContainer.tsx'
-import { SettingsView } from './components/settings/SettingsView.tsx'
+import { SettingsDrawer } from './components/settings/SettingsDrawer.tsx'
 import { ErrorBanner } from './components/ui/index.ts'
 import { useAuthSync } from './hooks/useAuthSync.ts'
 import { useToraStore } from './hooks/useToraStore.ts'
@@ -21,7 +20,8 @@ import type { Attempt, Lesson } from './types/index.ts'
 export function App() {
   const store = useToraStore()
   const authSync = useAuthSync(store)
-  const [activeTab, setActiveTab] = useState<AppTab>('library')
+  const [activeView, setActiveView] = useState<'library' | 'notes'>('library')
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
   const [importModalOpen, setImportModalOpen] = useState<boolean>(false)
   const [importDefaultFolderId, setImportDefaultFolderId] = useState<string | null>(null)
   const [dismissStorageBanner, setDismissStorageBanner] = useState<boolean>(false)
@@ -142,7 +142,7 @@ export function App() {
           apiKey={store.geminiApiKey}
           onBackToLibrary={() => {
             setSummaryAttemptId(null)
-            setActiveTab('library')
+            setActiveView('library')
           }}
           onReviewAnswers={() => {
             setActiveAttemptId(summaryAttempt.id)
@@ -152,7 +152,7 @@ export function App() {
           onOpenLessonNotes={(lessonId) => {
             setNotesLessonFilterId(lessonId)
             setSummaryAttemptId(null)
-            setActiveTab('notes')
+            setActiveView('notes')
           }}
         />
         {updateBanner}
@@ -163,18 +163,15 @@ export function App() {
   return (
     <>
       <AppShell
-        activeTab={activeTab}
-        onTabChange={(tab) => {
-          if (tab === 'notes') {
-            setNotesLessonFilterId(null)
-          }
-          setActiveTab(tab)
+        onGoHome={() => {
+          setSettingsOpen(false)
+          setNotesLessonFilterId(null)
+          setActiveView('library')
         }}
         theme={store.settings.theme}
-        palette={store.settings.palette}
         onToggleTheme={store.toggleTheme}
-        onTogglePalette={store.togglePalette}
-        onImportClick={() => openImport(null)}
+        onOpenSettings={() => setSettingsOpen((prev) => !prev)}
+        settingsOpen={settingsOpen}
       >
         {store.storageWarning && !dismissStorageBanner ? (
           <ErrorBanner
@@ -184,7 +181,7 @@ export function App() {
           />
         ) : null}
 
-        {activeTab === 'library' ? (
+        {activeView === 'library' ? (
           <HomeLibraryView
             folders={store.snapshot.folders}
             lessons={store.snapshot.lessons}
@@ -205,7 +202,7 @@ export function App() {
           />
         ) : null}
 
-        {activeTab === 'notes' ? (
+        {activeView === 'notes' ? (
           <NotesHubView
             key={notesLessonFilterId ?? 'all'}
             folders={store.snapshot.folders}
@@ -214,22 +211,30 @@ export function App() {
             initialLessonFilterId={notesLessonFilterId}
             onUpdateNote={store.upsertNote}
             onDeleteNote={store.deleteNote}
-            onGoToLibrary={() => setActiveTab('library')}
+            onGoToLibrary={() => {
+              setNotesLessonFilterId(null)
+              setActiveView('library')
+            }}
           />
         ) : null}
 
-        {activeTab === 'settings' ? (
-          <SettingsView
-            settings={store.settings}
-            geminiApiKey={store.geminiApiKey}
-            authSync={authSync}
-            onUpdateSettings={store.updateSettings}
-            onSaveGeminiApiKey={store.saveGeminiApiKey}
-            onClearGeminiApiKey={store.clearGeminiApiKey}
-            onExportBackup={store.exportBackupJson}
-            onImportBackup={store.importBackupJson}
-          />
-        ) : null}
+        <SettingsDrawer
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          onOpenNotes={() => {
+            setNotesLessonFilterId(null)
+            setActiveView('notes')
+          }}
+          notesCount={store.snapshot.notes.length}
+          settings={store.settings}
+          geminiApiKey={store.geminiApiKey}
+          authSync={authSync}
+          onUpdateSettings={store.updateSettings}
+          onSaveGeminiApiKey={store.saveGeminiApiKey}
+          onClearGeminiApiKey={store.clearGeminiApiKey}
+          onExportBackup={store.exportBackupJson}
+          onImportBackup={store.importBackupJson}
+        />
 
         <ImportLessonModal
           key={`${importModalOpen}-${importDefaultFolderId ?? 'none'}`}

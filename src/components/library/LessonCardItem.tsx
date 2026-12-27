@@ -1,5 +1,5 @@
 import type { Attempt, Lesson } from '../../types/index.ts'
-import { Badge, Button, Card, Icon } from '../ui/index.ts'
+import { ActionMenu, Badge, Button, Card, Icon } from '../ui/index.ts'
 
 export interface LessonCardItemProps {
   lesson: Lesson
@@ -59,25 +59,24 @@ export function LessonCardItem({
         >
           Ôn tập
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Sửa bài ${lesson.title}`}
-          title="Sửa bài tập"
-          onClick={() => onEdit(lesson)}
-        >
-          <Icon name="edit" size={18} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Xóa bài ${lesson.title}`}
-          title="Xóa bài tập"
-          onClick={() => onDelete(lesson)}
-          className="text-[var(--tora-status-wrong-fg)]"
-        >
-          <Icon name="trash" size={18} />
-        </Button>
+        <ActionMenu
+          ariaLabel={`Thao tác bài ${lesson.title}`}
+          items={[
+            {
+              id: 'edit',
+              label: 'Sửa bài tập',
+              icon: 'edit',
+              onSelect: () => onEdit(lesson),
+            },
+            {
+              id: 'delete',
+              label: 'Xóa bài tập',
+              icon: 'trash',
+              destructive: true,
+              onSelect: () => onDelete(lesson),
+            },
+          ]}
+        />
       </div>
     </Card>
   )

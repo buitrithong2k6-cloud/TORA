@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { buildGeminiLessonPrompt } from '../../lib/prompts.ts'
 import type { Attempt, Folder, Lesson } from '../../types/index.ts'
 import {
+  ActionMenu,
   Badge,
   Button,
   Card,
@@ -190,7 +191,6 @@ export function HomeLibraryView({
         <EmptyState
           icon="upload"
           title="Chưa có bộ câu hỏi nào"
-          description="Nạp file JSON được tạo từ NotebookLM + Gemini để bắt đầu luyện tập, ghi chú thuật ngữ Y khoa và xem phân tích điểm yếu theo chuyên mục."
           actions={
             <>
               <Button
@@ -282,53 +282,42 @@ export function HomeLibraryView({
                       />
                     </button>
 
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Thêm thư mục con"
-                        aria-label={`Thêm thư mục con trong ${subject.name}`}
-                        onClick={() =>
-                          openFolderDialog({ mode: 'create-child', parentId: subject.id })
-                        }
-                      >
-                        <Icon name="folder-plus" size={18} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Nạp bài vào môn này"
-                        aria-label={`Nạp JSON vào ${subject.name}`}
-                        onClick={() => onOpenImport(subject.id)}
-                      >
-                        <Icon name="upload" size={18} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Đổi tên môn học"
-                        aria-label={`Đổi tên môn ${subject.name}`}
-                        onClick={() =>
-                          openFolderDialog({
-                            mode: 'rename',
-                            parentId: null,
-                            targetFolder: subject,
-                          })
-                        }
-                      >
-                        <Icon name="edit" size={18} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Xóa môn học"
-                        aria-label={`Xóa môn ${subject.name}`}
-                        onClick={() => setDeletingFolder(subject)}
-                        className="text-[var(--tora-status-wrong-fg)]"
-                      >
-                        <Icon name="trash" size={18} />
-                      </Button>
-                    </div>
+                    <ActionMenu
+                      ariaLabel={`Thao tác môn ${subject.name}`}
+                      items={[
+                        {
+                          id: 'add-child',
+                          label: 'Thêm thư mục con',
+                          icon: 'folder-plus',
+                          onSelect: () =>
+                            openFolderDialog({ mode: 'create-child', parentId: subject.id }),
+                        },
+                        {
+                          id: 'import',
+                          label: 'Nạp JSON vào môn này',
+                          icon: 'upload',
+                          onSelect: () => onOpenImport(subject.id),
+                        },
+                        {
+                          id: 'rename',
+                          label: 'Đổi tên môn học',
+                          icon: 'edit',
+                          onSelect: () =>
+                            openFolderDialog({
+                              mode: 'rename',
+                              parentId: null,
+                              targetFolder: subject,
+                            }),
+                        },
+                        {
+                          id: 'delete',
+                          label: 'Xóa môn học',
+                          icon: 'trash',
+                          destructive: true,
+                          onSelect: () => setDeletingFolder(subject),
+                        },
+                      ]}
+                    />
                   </div>
 
                   {isExpanded ? (
@@ -357,39 +346,35 @@ export function HomeLibraryView({
                                 </Badge>
                               </div>
 
-                              <div className="flex items-center gap-1 shrink-0">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`Nạp bài vào ${child.name}`}
-                                  onClick={() => onOpenImport(child.id)}
-                                >
-                                  <Icon name="upload" size={16} />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`Đổi tên ${child.name}`}
-                                  onClick={() =>
-                                    openFolderDialog({
-                                      mode: 'rename',
-                                      parentId: subject.id,
-                                      targetFolder: child,
-                                    })
-                                  }
-                                >
-                                  <Icon name="edit" size={16} />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`Xóa ${child.name}`}
-                                  onClick={() => setDeletingFolder(child)}
-                                  className="text-[var(--tora-status-wrong-fg)]"
-                                >
-                                  <Icon name="trash" size={16} />
-                                </Button>
-                              </div>
+                              <ActionMenu
+                                ariaLabel={`Thao tác ${child.name}`}
+                                items={[
+                                  {
+                                    id: 'import',
+                                    label: 'Nạp JSON vào đây',
+                                    icon: 'upload',
+                                    onSelect: () => onOpenImport(child.id),
+                                  },
+                                  {
+                                    id: 'rename',
+                                    label: 'Đổi tên thư mục',
+                                    icon: 'edit',
+                                    onSelect: () =>
+                                      openFolderDialog({
+                                        mode: 'rename',
+                                        parentId: subject.id,
+                                        targetFolder: child,
+                                      }),
+                                  },
+                                  {
+                                    id: 'delete',
+                                    label: 'Xóa thư mục',
+                                    icon: 'trash',
+                                    destructive: true,
+                                    onSelect: () => setDeletingFolder(child),
+                                  },
+                                ]}
+                              />
                             </div>
 
                             {childLessons.length === 0 ? (

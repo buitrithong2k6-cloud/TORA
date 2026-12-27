@@ -47,11 +47,17 @@
 ### 3.1. Tính năng cốt lõi & Đợt nâng cấp MinMin / Nguồn chuẩn / Ảnh câu hỏi
 
 1. **Trang chủ & Cây Thư mục 2 cấp (`Home / Library`):**
-   - Bố cục Bento Grid hiển thị danh sách **Môn học** (thư mục cấp 1).
-   - Bấm vào Môn học hiển thị Thư mục con (nếu có) và danh sách Bài học thuộc môn đó.
-   - Môn học / thư mục chưa có bài hiển thị **Empty State** rõ ràng kèm CTA *"Nạp file JSON"* và *"Copy Prompt Skill Gemini"*.
-   - Empty State có thêm nút **"Dùng thử bài mẫu Y khoa"** (tạo môn *Nội khoa* + bài mẫu *Tim mạch*).
-   - **Quản lý bài tập:** menu mỗi bài có **Sửa** (`EditLessonModal`: đổi tên, mô tả, chuyển thư mục, sửa câu hỏi, **chèn/xóa ảnh minh họa cho từng câu**, giữ nguyên `question.id` để bảo toàn ghi chú/câu đã lưu) và **Xóa** (hộp xác nhận, xóa kèm lượt làm/câu đã lưu/ghi chú của bài đó).
+   - **Thanh công cụ trên cùng (`TopAppBar`) tối giản tuyệt đối:**
+     - **Trái:** Nút **`[Logo] TORA`** — đóng vai trò **Trang chủ / Thư viện** (bấm vào luôn quay về Thư viện, đóng `SettingsDrawer` nếu đang mở và reset bộ lọc Ghi chú). **Gỡ bỏ hoàn toàn** thanh tab giữa và `BottomNavBar` trên mobile.
+     - **Phải:** Chỉ giữ **1 nút Sáng/Tối** (đổi nhanh ban đêm) và **1 nút bánh răng `⚙`** (mở `SettingsDrawer`). Gỡ bỏ nút `+ Nạp JSON` và nút `Bảng màu` khỏi `TopAppBar`.
+   - **Nút hành động tại Thư viện:** Chỉ đặt `Thêm môn học` và **`Nạp JSON`** ngay cạnh tiêu đề *Thư viện môn học*.
+   - Bố cục Bento Grid hiển thị danh sách **Môn học** (thư mục cấp 1) và **Thư mục con** (cấp 2).
+   - **Menu `⋯` gọn cho mọi cấp:**
+     - Môn học / Thư mục con: gom toàn bộ thao tác (*Thêm thư mục con*, *Nạp JSON vào đây*, *Đổi tên*, *Xóa*) vào **1 nút menu `⋯`** ở góc phải.
+     - Bài học: giữ nút chính **`Ôn tập`**, gom *Sửa* và *Xóa* vào **1 nút menu `⋯`**.
+     - Đóng menu `⋯` khi bấm ra ngoài hoặc nhấn `Esc`; thao tác *Xóa* vẫn mở `ConfirmModal` xác nhận an toàn.
+   - Môn học / thư mục chưa có bài hiển thị **Empty State** gọn kèm CTA *"Nạp file JSON"*, *"Copy Prompt Skill Gemini"* và *"Dùng thử bài mẫu Y khoa"*.
+   - **Quản lý bài tập:** `EditLessonModal` cho phép đổi tên, mô tả bài học, chuyển thư mục, sửa câu hỏi, **chèn/xóa ảnh minh họa cho từng câu** (giữ nguyên `question.id` để bảo toàn ghi chú/câu đã lưu).
    - Thao tác thư mục: Tạo mới, Đổi tên, Xóa (có hộp thoại xác nhận). **Xóa thư mục luôn bảo toàn 100% bài học bên trong** (bài trong thư mục con chuyển lên Môn học cha; bài trong Môn học cha chuyển sang mục *Chưa phân loại*).
 
 2. **Nạp đề JSON, Import nối tiếp & Prompt Skill cho Gemini (`Import JSON`):**
@@ -73,7 +79,7 @@
      - Công tắc **Xáo trộn thứ tự câu hỏi** (mặc định: **Tắt** để giữ đúng thứ tự đề gốc).
 
 4. **Màn hình Làm bài (`Quiz Reading Surface` — hiển thị riêng theo từng bài):**
-   - Bề mặt đọc sạch, tương phản cao (`max-w-[68ch]` cho nội dung câu hỏi), trắc nghiệm **1 đáp án đúng (Single-choice)**.
+   - Bề mặt đọc sạch, tương phản cao (`max-w-[68ch]` cho nội dung câu hỏi), trắc nghiệm **1 đáp án đúng (Single-choice)**. Giữ nguyên nút `‹ Thoát` riêng của phiên học (không nhét `Sáng/Tối` hay `⚙` vào header làm bài để tập trung tối đa).
    - **Hình ảnh minh họa câu hỏi (`QuestionImagesBlock`):**
      - Nút **Chèn ảnh / Sửa ảnh** nằm **ngay bên dưới nội dung đề bài** (phía trên các phương án A/B/C/D). Khi bấm vào, khung chọn tệp ảnh / dán ảnh (`Ctrl+V`) và chỉnh kích thước mở ra **ngay tại chỗ** bên dưới câu hỏi.
      - Ảnh hiển thị theo đúng kích thước đã chỉnh (`25%–100%` bằng thanh trượt + 4 nút chọn nhanh `25% / 50% / 75% / 100%`, ngay cả khi chưa chọn đáp án vì ảnh là dữ liệu của đề thi). Bấm vào ảnh để mở **Lightbox phóng to** (`z-[1000]`).
@@ -111,18 +117,26 @@
    - Tác vụ cuối bài: **Làm lại câu sai**, **Làm lại tất cả**, **Xem & Xuất Ghi chú bài này**.
 
 7. **Trung tâm Ghi chú & Xuất file Word (`Notes Hub`):**
+   - Truy cập từ dòng **`Ghi chú`** trong menu bánh răng `⚙` (hoặc từ nút cuối bài Tổng kết).
    - Xem danh sách ghi chú đã lưu theo từng bài học (lọc theo Môn học / Bài học, tìm kiếm bất biến).
    - Cho phép **Thêm / Chỉnh sửa / Xóa** (có xác nhận) trực tiếp trên từng ghi chú, hỗ trợ **dán ảnh (`Ctrl+V`), chọn ảnh, chỉnh kích thước (`25%–100%`) và bấm phóng to Lightbox (`z-[1000]`)** đồng bộ với màn hình làm bài. Cho phép lưu ghi chú **chỉ có ảnh** (tối đa `4 ảnh/ghi chú`).
-   - Xuất ghi chú của 1 bài học (hoặc danh sách đang lọc) thành:
+   - Gom 2 nút xuất thành **1 nút menu `Xuất ▾`** ở góc phải tiêu đề (chọn *Word (.doc)* hoặc *Markdown (.md)*).
      - Mỗi mục xuất gồm: tên bài, câu hỏi, đáp án đúng, giải thích ngắn, nội dung ghi chú và hình ảnh đính kèm (nếu có).
      - **File Word (`.doc`)** định dạng chuẩn UTF-8 hỗ trợ đầy đủ tiếng Việt và **nhúng ảnh đúng tỷ lệ kích thước đã chọn**, mở trực tiếp trên Microsoft Word và Google Docs (không phụ thuộc thư viện nặng).
      - **File Markdown (`.md`)** kèm ảnh đính kèm hoặc chú thích rõ ràng.
 
-8. **Cài đặt & Sao lưu (`Settings & Backup`):**
-   - Chuyển đổi **Light Mode / Dark Mode** và **Bảng màu chủ đạo** (**Magenta Berry `#DB2777`** mặc định hoặc **Sky Cerulean `#0284C7`**) qua 2 thẻ xem trước trực quan trong Cài đặt + nút chuyển màu nhanh trên `TopAppBar` cạnh nút Sáng/Tối.
-   - Nhập / xóa **Gemini API Key cá nhân (BYOK)** lưu cục bộ trên trình duyệt.
-   - Cấu hình ngưỡng **Đạt (%)** (mặc định `80`) và ngưỡng **Mục cần ôn ưu tiên (%)** (mặc định `70`).
-   - **Export / Import Backup JSON toàn bộ dữ liệu** (tương thích ngược qua `schemaVersion`, lưu kèm `palette` và tự fallback về `'berry'` với file backup cũ).
+8. **Menu Bánh răng & Cài đặt tối giản (`SettingsDrawer` — Accordion):**
+   - Bấm icon bánh răng **`⚙`** ở góc phải `TopAppBar` để mở **Drawer trượt bên phải** (`max-w-sm`, dạng Sheet trên mobile, `z-[750]`). Đóng khi bấm backdrop, nhấn `Esc`, bấm nút `×`, hoặc khi chọn mở *Ghi chú*.
+   - Gồm đúng **6 dòng list gọn gàng theo kiểu Accordion** (chỉ mở 1 mục tại 1 thời điểm):
+     1. **`Ghi chú`** — bấm vào mở Kho Ghi chú và tự đóng Drawer.
+     2. **`Giao diện`** — xổ chọn *Sáng / Tối* và bảng màu *Magenta Berry* / *Sky Cerulean*.
+     3. **`Đồng bộ Google`** — xổ tài khoản, nút *Đăng nhập Google* / *Đồng bộ ngay* / *Đăng xuất*.
+     4. **`Gemini API Key`** — xổ ô dán key (ẩn/hiện), *Lưu* / *Xóa*.
+     5. **`Ngưỡng chấm điểm`** — xổ 2 ô `%` (*Mốc Đạt bài*, *Ngưỡng ôn ưu tiên*).
+     6. **`Sao lưu JSON`** — xổ nút *Xuất Backup JSON* / *Khôi phục từ JSON*.
+   - **Trạng thái 1 dòng (`whitespace-nowrap`):** Chấm tròn màu nhỏ + nhãn siêu ngắn (*`Đã đồng bộ`*, *`Lỗi`*, *`Chưa có`*) ngay sát mũi tên xổ xuống; tuyệt đối không rớt 2–3 dòng.
+   - **Quy tắc Tối giản chữ (Zero Subtitle):** Loại bỏ **toàn bộ các dòng chữ giải thích/tóm tắt cách dùng ngắn** ngay dưới các tiêu đề lớn và từng mục Cài đặt / Empty State / hộp cấu hình *(giữ lại dữ liệu học thuật của câu hỏi, giải thích đáp án, cảnh báo bảo toàn dữ liệu khi xóa trong `ConfirmModal` và thông báo lỗi kỹ thuật khi cần)*. Phần hướng dẫn sử dụng chi tiết sẽ được tách thành bảng hướng dẫn riêng sau.
+   - Đồng thời bổ sung `grant select, insert, update, delete on table public.user_cloud_states to authenticated;` vào `supabase/schema.sql` để project Supabase mới chạy sạch 100% từ lần đầu.
 
 9. **PWA & Chạy Offline (Progressive Web App — Zero External Dependency):**
    - **Web App Manifest (`public/manifest.webmanifest`):** Dùng đường dẫn tương đối (`"./"`) cho `start_url`, `scope` và `icons` để hoạt động chuẩn cả trên subpath GitHub Pages (`/TORA/`) lẫn `localhost`; chế độ `display: "standalone"`, `theme_color: "#FFF8FA"`, `background_color: "#FFF8FA"`.

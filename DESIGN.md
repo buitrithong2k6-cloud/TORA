@@ -109,19 +109,26 @@ Toàn bộ màu sắc, bề mặt, bo góc và chuyển động bắt buộc dù
   - App shell dùng `h-[100dvh]` với vùng cuộn nội bộ để không lệch khung trên Safari iOS/iPadOS.
   - **Cấm gắn `env(safe-area-inset-*)` lên `body`**; chỉ áp dụng cục bộ trên `BottomNavBar` / sticky footer (`padding-bottom: max(0.5rem, env(safe-area-inset-bottom))`).
 
-### 3.2. Kiến trúc Bố cục & 5 Màn hình Stitch
-- **Thư viện (`Home / Library`):** Bento Grid (`max-w-5xl` trên desktop, single-column trên mobile), TopAppBar có logo TORA + chuyển theme + nút `+ Nạp JSON`, BottomNavBar 3 tab (`Thư viện`, `Ghi chú`, `Cài đặt`) trên mobile (tích hợp tab điều hướng trên header ở desktop).
+### 3.2. Kiến trúc Bố cục Tối giản & Menu Bánh răng
+- **Thanh trên cùng (`TopAppBar`):** Bỏ hoàn toàn thanh tab giữa và `BottomNavBar` trên mobile.
+  - **Trái:** Nút `[Logo] TORA` (bấm vào quay về Thư viện môn học).
+  - **Phải:** Chỉ gồm 2 nút icon: **Sáng/Tối** (`sun`/`moon`) và **Bánh răng `⚙`** (mở `SettingsDrawer`).
+- **Thư viện (`Home / Library`):** Bento Grid (`max-w-5xl` trên desktop, single-column trên mobile). Nút `Thêm môn học` và `Nạp JSON` đặt cạnh tiêu đề. Môn học / Thư mục con gom thao tác vào nút **`⋯`**; Bài học giữ **`Ôn tập`** + **`⋯`**.
+- **Drawer Cài đặt (`SettingsDrawer`):** Trượt bên phải (`max-w-sm`, Sheet trên mobile, `z-[750]`), kiểu **Accordion 6 dòng tối giản** (*Ghi chú*, *Giao diện*, *Đồng bộ Google*, *Gemini API Key*, *Ngưỡng chấm điểm*, *Sao lưu JSON*). Badge trạng thái dạng chấm tròn + nhãn **1 dòng (`whitespace-nowrap`)**.
 - **Cài đặt trước khi làm bài (`Pre-Start Setup`):** Bottom Sheet (`z-[700]`) có banner *Tiếp tục làm dở*, chọn 2 chế độ (*Luyện tập nhanh* / *Thi thử*), phạm vi câu, công tắc xáo trộn, nút `Bắt đầu`.
-- **Màn hình Làm bài (`Quiz Reading Surface`):** Khung đọc tập trung `max-w-[760px]` giữa trang, thanh tiến độ Warm Amber, chỉ số riêng từng bài (`Tổng | Đúng | Sai | Đã lưu`), lưới ký hiệu câu đóng mở gọn, hộp giải thích hậu đáp án, nút làm lại câu sai / làm lại tất cả.
+- **Màn hình Làm bài (`Quiz Reading Surface`):** Khung đọc tập trung `max-w-[760px]` giữa trang, giữ nút `‹ Thoát` riêng, thanh tiến độ theo bảng màu chủ đạo, chỉ số riêng từng bài (`Tổng | Đúng | Sai | Đã lưu`), lưới ký hiệu câu đóng mở gọn, hộp giải thích hậu đáp án, nút làm lại câu sai / làm lại tất cả.
 - **Tổng kết & AI Review (`Lesson Summary`):** Thẻ điểm số + badge Đạt/Chưa đạt, bảng phân tích theo từng chuyên mục (`sections`), thẻ Nhận xét từ AI + nút Copy Prompt.
-- **Kho Ghi chú (`Notes Hub`):** Tìm kiếm, chip lọc môn học, nút `Xuất Word (.doc)` & `Xuất Markdown (.md)`, thẻ ghi chú hỗ trợ sửa trực tiếp (inline edit) & xóa có xác nhận.
+- **Kho Ghi chú (`Notes Hub`):** Truy cập qua mục *Ghi chú* trong `SettingsDrawer`. Tìm kiếm, chip lọc môn học, **1 nút `Xuất ▾`** (*Word (.doc)* / *Markdown (.md)*), thẻ ghi chú hỗ trợ sửa trực tiếp (inline edit) & xóa có xác nhận.
+- **Quy tắc Zero Subtitle:** Không hiển thị các dòng chữ giải thích/tóm tắt cách dùng nhỏ ngay dưới tiêu đề lớn, các mục Cài đặt hay Empty State (giữ nguyên dữ liệu học thuật câu hỏi, giải thích đáp án và cảnh báo an toàn trong `ConfirmModal`).
 
 ### 3.3. Thang `z-index` chuẩn
-- Sticky Header / BottomNav: `z-40` / `z-50`
+- Sticky Header / Footer: `z-40`
+- Popover/Dropdown menu (`⋯`, `Xuất ▾`): `z-50`
 - Bottom Sheet (Pre-Start Setup, Bảng ký hiệu câu mobile): `z-[700]`
+- Settings Drawer (`SettingsDrawer`): `z-[750]`
 - AI Drawer (`createPortal`, không dùng `role="dialog"` để bôi đen tra từ): `z-[800]`
 - Popover tra thuật ngữ Y khoa (`TermLookupPopover`): `z-[900]`
-- Modal hệ thống (Xác nhận xóa, Import JSON): `z-[1000]`
+- Modal hệ thống (Xác nhận xóa, Import JSON, Lightbox ảnh): `z-[1000]`
 
 ---
 

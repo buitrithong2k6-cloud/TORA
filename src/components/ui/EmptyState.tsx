@@ -5,7 +5,7 @@ import { Icon, type IconName } from './Icon.tsx'
 export interface EmptyStateProps {
   icon?: IconName
   title: string
-  description: string
+  description?: string
   actions?: ReactNode
   className?: string
 }
@@ -29,9 +29,11 @@ export function EmptyState({
         <h3 className="text-[18px] leading-[26px] font-semibold text-[var(--tora-text-primary)]">
           {title}
         </h3>
-        <p className="text-[14px] leading-[22px] text-[var(--tora-text-secondary)]">
-          {description}
-        </p>
+        {description ? (
+          <p className="text-[14px] leading-[22px] text-[var(--tora-text-secondary)]">
+            {description}
+          </p>
+        ) : null}
       </div>
       {actions ? (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 w-full max-w-md pt-1">

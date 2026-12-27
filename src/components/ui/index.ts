@@ -1,3 +1,4 @@
+export { ActionMenu, type ActionMenuItem, type ActionMenuProps } from './ActionMenu.tsx'
 export { Badge, type BadgeProps, type BadgeTone } from './Badge.tsx'
 export { BottomSheet, type BottomSheetProps } from './BottomSheet.tsx'
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button.tsx'
