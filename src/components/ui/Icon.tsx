@@ -43,6 +43,7 @@ export type IconName =
   | 'cloud'
   | 'logout'
   | 'more-horizontal'
+  | 'help'
 
 export interface IconProps {
   name: IconName
@@ -249,6 +250,13 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
       <circle cx="5" cy="12" r="1.5" fill="currentColor" />
       <circle cx="12" cy="12" r="1.5" fill="currentColor" />
       <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.8c0 1.6-2.4 2-2.4 3.7" />
+      <path d="M12 17h.01" />
     </>
   ),
 }

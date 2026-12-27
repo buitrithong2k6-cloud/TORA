@@ -129,6 +129,7 @@ Toàn bộ màu sắc, bề mặt, bo góc và chuyển động bắt buộc dù
 - AI Drawer (`createPortal`, không dùng `role="dialog"` để bôi đen tra từ): `z-[800]`
 - Popover tra thuật ngữ Y khoa (`TermLookupPopover`): `z-[900]`
 - Modal hệ thống (Xác nhận xóa, Import JSON, Lightbox ảnh): `z-[1000]`
+- Interactive Spotlight Tour (`TourOverlay` — phủ trên `SettingsDrawer` và UI thường): `z-[1100]`
 
 ---
 

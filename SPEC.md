@@ -155,6 +155,15 @@
     - **Hợp nhất & kích hoạt:** Merge bất biến từng entity theo `updatedAt` (Last-Write-Wins, hòa ưu tiên local, tombstone thắng nếu `deletedAt >= updatedAt`); tự động Push với debounce **`2000ms`** sau thao tác học tập và Pull/Merge khi quay lại tab (`visibilitychange`, cooldown `5s`), kèm nút **Đồng bộ ngay** trong Cài đặt.
     - **Fallback an toàn khi thiếu env:** Nếu chưa cấu hình `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, ứng dụng vẫn chạy Local-first 100% và hiển thị hướng dẫn cài đặt từ `supabase/schema.sql` + `.env.example`.
 
+11. **Hướng dẫn tương tác từng bước (`Interactive Spotlight Tour` — Zero Dependency):**
+    - **Kiến trúc:** Tự viết thuần React + SVG cutout (`TourOverlay.tsx`, `z-[1100]`, `0` thư viện ngoài), làm mờ nền và khoét sáng đúng 1 nút thật qua `data-tour="<id>"`, kèm vòng pulse theo bảng màu chủ đạo (`--tora-accent-primary`) và tooltip tự né mép màn hình (chuẩn Safari iPadOS PWA & desktop).
+    - **3 tour ngắn theo ngữ cảnh màn hình:**
+      - **`library` (Thư viện & `⚙`):** `[Logo] TORA`, `Sáng/Tối`, `Thêm môn học`, `Nạp JSON`, *(nếu thư viện trống thì bước chào cho phép 1 chạm **Tạo bài mẫu Y khoa** để xem đủ bước)* `⋯` (trên Môn học), `Ôn tập` (trên Bài học), nút `⚙` → **tự mở `SettingsDrawer`** để chỉ vào *Ghi chú*, *Giao diện*, *Đồng bộ Google*, *Gemini API Key*, *Ngưỡng chấm điểm*, *Sao lưu JSON*, và dòng *Hướng dẫn* → tự đóng Drawer khi kết thúc.
+      - **`quiz` (Màn hình Làm bài):** `‹ Thoát`, thanh tiến độ, nút *Chèn ảnh* dưới đề, phương án `A–D`, *Lưu câu* / *Ghi chú*, cụm nút *Làm lại câu sai / Làm lại tất cả*, và thẻ nhắc nhanh **Bôi đen tra thuật ngữ / Hỏi AI** (neo vào vùng câu hỏi nếu chưa chọn đáp án).
+      - **`notes` (Kho Ghi chú):** Ô tìm kiếm & lọc môn, thẻ ghi chú (sửa / dán ảnh), nút **`Xuất ▾`** (*Word (.doc)* / *Markdown (.md)*).
+    - **Kích hoạt & lưu trạng thái:** Tự động chạy **1 lần duy nhất** khi người dùng mới vào từng màn hình lần đầu (lưu cờ hoàn thành trong `localStorage` key `tora:tour_completed:v1`, bọc `try/catch`). Có thể bấm dòng **`Hướng dẫn`** trong `SettingsDrawer` để chạy lại tour của **đúng màn hình đang đứng** (riêng màn hình Làm bài có thể kích hoạt lại khi mở từ menu/trạng thái).
+    - **Tương tác an toàn:** Lớp phủ chặn bấm nhầm vào nền; điều khiển bằng `← Quay lại`, `Tiếp →`, `Bỏ qua` / `Xong` cùng phím `←` / `→` / `Esc`. Nội dung mỗi bước giữ siêu gọn: *Tiêu đề + 1 câu công dụng + 1 mẹo ngắn*.
+
 ### 3.2. Ngoài phạm vi MVP (Out-of-scope)
 
 - Audio, phát âm, đọc văn bản (TTS) hay ghi âm.

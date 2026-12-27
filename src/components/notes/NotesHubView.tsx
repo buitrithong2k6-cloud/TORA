@@ -205,7 +205,10 @@ export function NotesHubView({
 
   return (
     <section className="space-y-5" aria-label="Kho Ghi chú">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div
+        data-tour="notes-header"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
         <div className="flex items-baseline gap-3">
           <h1 className="text-[26px] sm:text-[32px] leading-[34px] sm:leading-[40px] font-bold tracking-[-0.02em] text-[var(--tora-text-primary)]">
             Kho Ghi chú
@@ -216,33 +219,35 @@ export function NotesHubView({
         </div>
 
         {filteredNotes.length > 0 ? (
-          <ActionMenu
-            ariaLabel="Xuất ghi chú"
-            trigger={
-              <Button
-                variant="primary"
-                size="md"
-                leftIcon={<Icon name="download" size={17} />}
-                rightIcon={<Icon name="chevron-down" size={15} />}
-              >
-                Xuất
-              </Button>
-            }
-            items={[
-              {
-                id: 'export-word',
-                label: 'Xuất Word (.doc)',
-                icon: 'document',
-                onSelect: handleExportWord,
-              },
-              {
-                id: 'export-markdown',
-                label: 'Xuất Markdown (.md)',
-                icon: 'download',
-                onSelect: handleExportMarkdown,
-              },
-            ]}
-          />
+          <div data-tour="notes-export">
+            <ActionMenu
+              ariaLabel="Xuất ghi chú"
+              trigger={
+                <Button
+                  variant="primary"
+                  size="md"
+                  leftIcon={<Icon name="download" size={17} />}
+                  rightIcon={<Icon name="chevron-down" size={15} />}
+                >
+                  Xuất
+                </Button>
+              }
+              items={[
+                {
+                  id: 'export-word',
+                  label: 'Xuất Word (.doc)',
+                  icon: 'document',
+                  onSelect: handleExportWord,
+                },
+                {
+                  id: 'export-markdown',
+                  label: 'Xuất Markdown (.md)',
+                  icon: 'download',
+                  onSelect: handleExportMarkdown,
+                },
+              ]}
+            />
+          </div>
         ) : null}
       </div>
 
@@ -263,7 +268,7 @@ export function NotesHubView({
         />
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div data-tour="notes-search" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="relative sm:col-span-2">
               <Icon
                 name="search"

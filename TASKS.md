@@ -8,6 +8,7 @@
 
 ## Hoàn thành gần nhất (Recent Completed — tối đa 10)
 
+- [x] Xây dựng **Interactive Spotlight Tour** thuần React + SVG cutout (`tour.ts`, `TourOverlay.tsx` `z-[1100]`, 3 tour `library`/`quiz`/`notes`, tự mở/đóng `SettingsDrawer`, gợi ý tạo bài mẫu khi Thư viện trống, dòng **`Hướng dẫn`** trong `⚙`, `tour.test.ts`).
 - [x] Tinh gọn `TopAppBar` (bỏ tab giữa & `BottomNavBar`; logo `TORA` về Trang chủ; phải chỉ giữ `Sáng/Tối` + `⚙`), xây dựng `SettingsDrawer` Accordion (`z-[750]`) 6 dòng tối giản + Zero Subtitle, gom menu `⋯` trong Thư viện & `Xuất ▾` trong Kho Ghi chú, và bổ sung `GRANT` vào `supabase/schema.sql`.
 - [x] Tích hợp **Đồng bộ tài khoản Google (Supabase PKCE Cloud Sync)** 2 chiều (`supabase/schema.sql`, `.env.example`, `supabaseClient.ts`, `cloudSyncService.ts`, `useAuthSync.ts`, `CloudSyncCard.tsx`, tombstone xóa an toàn, tách ảnh lên bucket private `tora-images`, tuyệt đối không sync `tora_gemini_api_key`, debounce `2000ms` + `visibilitychange`).
 - [x] Thay thế bảng màu Warm Amber cũ bằng **2 bảng màu tùy chọn Magenta Berry (mặc định) & Sky Cerulean** cho cả Light/Dark mode (`index.css`, `theme.ts`, `settings.ts`, `backup.ts`, `TopAppBar.tsx`, `SettingsView.tsx`, icon PWA & anti-FOUC) + đưa nút bấm **Tra thuật ngữ** (`TermLookupPopover`) xuống **cạnh dưới màn hình**.
@@ -17,4 +18,3 @@
 - [x] Chuẩn hóa hiển thị Markdown & ký hiệu LaTeX/HTML (`RichAiText` + `aiFormat.ts`) cho `AiDrawer`, `TermLookupPopover`, `LessonSummaryView`, Ghi chú câu hỏi, Kho Ghi chú và file xuất Word `.doc`.
 - [x] Chuyển `AiDrawer` sang mặc định dùng tier `fast` (`3.1-flash-lite` → `3.5-flash-lite`), tự động dò `ListModels` (cache 5 phút), bỏ qua `404` tức thì và nhảy thẳng `flash-lite` khi model nặng quá giờ.
 - [x] Nâng cấp `src/lib/geminiClient.ts` theo kiến trúc Client-side BYOK chuẩn `NEWone` (`?key=...`, khóa lưu riêng `tora_gemini_api_key`, chuỗi `TIER_MODEL_KEYWORDS`, deadline `15s/30s/35s`, `500ms` backoff, `callGeminiJson`, hiển thị `model · latencyMs`).
-- [x] Thiết lập GitHub Actions workflow `.github/workflows/deploy.yml` tự động chạy 3 cổng kiểm thử và deploy lên GitHub Pages.

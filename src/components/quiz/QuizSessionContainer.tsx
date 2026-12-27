@@ -1,4 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  getTourSteps,
+  isTourCompleted,
+  saveCompletedTour,
+} from '../../lib/tour.ts'
 import type {
   Attempt,
   Lesson,
@@ -6,6 +11,7 @@ import type {
   QuestionImage,
   QuestionNote,
 } from '../../types/index.ts'
+import { TourOverlay } from '../ui/index.ts'
 import { AiDrawer } from './AiDrawer.tsx'
 import { QuestionNotePanel } from './QuestionNotePanel.tsx'
 import { QuizReadingView } from './QuizReadingView.tsx'
@@ -52,6 +58,17 @@ export function QuizSessionContainer({
 }: QuizSessionContainerProps) {
   const [aiQuestion, setAiQuestion] = useState<Question | null>(null)
   const [activeQuestion, setActiveQuestion] = useState<Question | null>(null)
+  const [quizTourOpen, setQuizTourOpen] = useState<boolean>(false)
+  const [quizTourStep, setQuizTourStep] = useState<number>(0)
+
+  useEffect(() => {
+    if (isTourCompleted('quiz')) return
+    const timer = window.setTimeout(() => {
+      setQuizTourStep(0)
+      setQuizTourOpen(true)
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   const targetSection = aiQuestion
     ? lesson.sections.find((sec) => sec.id === aiQuestion.sectionId)
@@ -85,7 +102,7 @@ export function QuizSessionContainer({
         attempt={attempt}
         savedQuestionIds={savedQuestionIds}
         passThreshold={passThreshold}
-        shortcutsDisabled={Boolean(aiQuestion)}
+        shortcutsDisabled={Boolean(aiQuestion) || quizTourOpen}
         noteCountForQuestion={(qId) =>
           notes.filter((n) => n.lessonId === lesson.id && n.questionId === qId)
             .length
@@ -131,6 +148,17 @@ export function QuizSessionContainer({
         source={lookupQuestion?.source}
         onAddToNote={(questionId, content) => {
           onSaveNote(lesson.id, questionId, content)
+        }}
+      />
+
+      <TourOverlay
+        open={quizTourOpen}
+        steps={getTourSteps('quiz')}
+        stepIndex={quizTourStep}
+        onStepChange={setQuizTourStep}
+        onClose={() => {
+          saveCompletedTour('quiz')
+          setQuizTourOpen(false)
         }}
       />
     </>

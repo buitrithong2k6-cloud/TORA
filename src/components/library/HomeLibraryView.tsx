@@ -168,22 +168,26 @@ export function HomeLibraryView({
         </h1>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="md"
-            leftIcon={<Icon name="folder-plus" size={18} />}
-            onClick={() => openFolderDialog({ mode: 'create-subject', parentId: null })}
-          >
-            Thêm môn học
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Icon name="upload" size={18} />}
-            onClick={() => onOpenImport(null)}
-          >
-            Nạp JSON
-          </Button>
+          <div data-tour="add-subject">
+            <Button
+              variant="secondary"
+              size="md"
+              leftIcon={<Icon name="folder-plus" size={18} />}
+              onClick={() => openFolderDialog({ mode: 'create-subject', parentId: null })}
+            >
+              Thêm môn học
+            </Button>
+          </div>
+          <div data-tour="import-json">
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Icon name="upload" size={18} />}
+              onClick={() => onOpenImport(null)}
+            >
+              Nạp JSON
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -282,42 +286,44 @@ export function HomeLibraryView({
                       />
                     </button>
 
-                    <ActionMenu
-                      ariaLabel={`Thao tác môn ${subject.name}`}
-                      items={[
-                        {
-                          id: 'add-child',
-                          label: 'Thêm thư mục con',
-                          icon: 'folder-plus',
-                          onSelect: () =>
-                            openFolderDialog({ mode: 'create-child', parentId: subject.id }),
-                        },
-                        {
-                          id: 'import',
-                          label: 'Nạp JSON vào môn này',
-                          icon: 'upload',
-                          onSelect: () => onOpenImport(subject.id),
-                        },
-                        {
-                          id: 'rename',
-                          label: 'Đổi tên môn học',
-                          icon: 'edit',
-                          onSelect: () =>
-                            openFolderDialog({
-                              mode: 'rename',
-                              parentId: null,
-                              targetFolder: subject,
-                            }),
-                        },
-                        {
-                          id: 'delete',
-                          label: 'Xóa môn học',
-                          icon: 'trash',
-                          destructive: true,
-                          onSelect: () => setDeletingFolder(subject),
-                        },
-                      ]}
-                    />
+                    <div data-tour="folder-menu">
+                      <ActionMenu
+                        ariaLabel={`Thao tác môn ${subject.name}`}
+                        items={[
+                          {
+                            id: 'add-child',
+                            label: 'Thêm thư mục con',
+                            icon: 'folder-plus',
+                            onSelect: () =>
+                              openFolderDialog({ mode: 'create-child', parentId: subject.id }),
+                          },
+                          {
+                            id: 'import',
+                            label: 'Nạp JSON vào môn này',
+                            icon: 'upload',
+                            onSelect: () => onOpenImport(subject.id),
+                          },
+                          {
+                            id: 'rename',
+                            label: 'Đổi tên môn học',
+                            icon: 'edit',
+                            onSelect: () =>
+                              openFolderDialog({
+                                mode: 'rename',
+                                parentId: null,
+                                targetFolder: subject,
+                              }),
+                          },
+                          {
+                            id: 'delete',
+                            label: 'Xóa môn học',
+                            icon: 'trash',
+                            destructive: true,
+                            onSelect: () => setDeletingFolder(subject),
+                          },
+                        ]}
+                      />
+                    </div>
                   </div>
 
                   {isExpanded ? (

@@ -312,14 +312,16 @@ export function QuizReadingView({
     <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[var(--tora-bg-canvas)] text-[var(--tora-text-primary)]">
       <header className="shrink-0 z-40 border-b border-[var(--tora-border-subtle)] bg-[var(--tora-bg-surface)]/95 backdrop-blur-md">
         <div className="max-w-4xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
-          <Button
-            variant="ghost"
-            size="md"
-            leftIcon={<Icon name="arrow-left" size={18} />}
-            onClick={onExitToLibrary}
-          >
-            <span className="hidden sm:inline">Thư viện</span>
-          </Button>
+          <div data-tour="quiz-exit">
+            <Button
+              variant="ghost"
+              size="md"
+              leftIcon={<Icon name="arrow-left" size={18} />}
+              onClick={onExitToLibrary}
+            >
+              <span className="hidden sm:inline">Thư viện</span>
+            </Button>
+          </div>
 
           <div className="min-w-0 flex-1 text-center px-1">
             <p className="text-[14px] sm:text-[15px] font-semibold text-[var(--tora-text-primary)] truncate">
@@ -346,7 +348,7 @@ export function QuizReadingView({
           </div>
         </div>
 
-        <div className="max-w-4xl mx-auto px-3 sm:px-5 pb-3 space-y-2">
+        <div data-tour="quiz-progress" className="max-w-4xl mx-auto px-3 sm:px-5 pb-3 space-y-2">
           <div className="flex items-center justify-between gap-2 text-[12px] sm:text-[13px] text-[var(--tora-text-secondary)]">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3 tora-mono">
               <span>Tổng: {stats.total}</span>
@@ -403,29 +405,32 @@ export function QuizReadingView({
                   </Badge>
                 </div>
 
-                <Button
-                  variant={savedQuestionIds.has(currentQuestion.id) ? 'secondary' : 'ghost'}
-                  size="md"
-                  leftIcon={
-                    <Icon
-                      name="bookmark"
-                      size={17}
-                      filled={savedQuestionIds.has(currentQuestion.id)}
-                      className={
-                        savedQuestionIds.has(currentQuestion.id)
-                          ? 'text-[var(--tora-status-flag-fg)]'
-                          : ''
-                      }
-                    />
-                  }
-                  onClick={() => onToggleSaved(currentQuestion.id)}
-                >
-                  {savedQuestionIds.has(currentQuestion.id) ? 'Đã lưu' : 'Lưu câu'}
-                </Button>
+                <div data-tour="quiz-save">
+                  <Button
+                    variant={savedQuestionIds.has(currentQuestion.id) ? 'secondary' : 'ghost'}
+                    size="md"
+                    leftIcon={
+                      <Icon
+                        name="bookmark"
+                        size={17}
+                        filled={savedQuestionIds.has(currentQuestion.id)}
+                        className={
+                          savedQuestionIds.has(currentQuestion.id)
+                            ? 'text-[var(--tora-status-flag-fg)]'
+                            : ''
+                        }
+                      />
+                    }
+                    onClick={() => onToggleSaved(currentQuestion.id)}
+                  >
+                    {savedQuestionIds.has(currentQuestion.id) ? 'Đã lưu' : 'Lưu câu'}
+                  </Button>
+                </div>
               </div>
 
               <div
                 data-tora-selectable="true"
+                data-tour="quiz-prompt"
                 className="max-w-[68ch] text-[17px] sm:text-[18px] leading-[1.6] font-medium text-[var(--tora-text-primary)] select-text"
               >
                 {currentQuestion.prompt}
@@ -435,7 +440,7 @@ export function QuizReadingView({
               (currentQuestion.images && currentQuestion.images.length > 0) ? (
                 <div className="space-y-2.5">
                   {onUpdateQuestionImages ? (
-                    <div className="flex items-center justify-between gap-2">
+                    <div data-tour="quiz-image" className="flex items-center justify-between gap-2">
                       <Button
                         variant={
                           imageEditorQuestionId === currentQuestion.id
@@ -485,7 +490,7 @@ export function QuizReadingView({
                 </div>
               ) : null}
 
-              <div className="space-y-2.5" role="radiogroup" aria-label={`Phương án câu ${safeIndex + 1}`}>
+              <div data-tour="quiz-options" className="space-y-2.5" role="radiogroup" aria-label={`Phương án câu ${safeIndex + 1}`}>
                 {currentQuestion.options.map((opt) => {
                   const isSelected = currentAnswer?.selectedKey === opt.key
                   const isCorrectOption = opt.key === currentQuestion.correctKey
@@ -617,14 +622,16 @@ export function QuizReadingView({
                 </div>
 
                 {attempt.mode === 'practice' || attempt.status === 'completed' ? (
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    leftIcon={<Icon name="sparkle" size={16} />}
-                    onClick={() => onAskAi(currentQuestion)}
-                  >
-                    Hỏi AI câu này
-                  </Button>
+                  <div data-tour="quiz-ai">
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      leftIcon={<Icon name="sparkle" size={16} />}
+                      onClick={() => onAskAi(currentQuestion)}
+                    >
+                      Hỏi AI câu này
+                    </Button>
+                  </div>
                 ) : null}
               </div>
 
@@ -665,7 +672,7 @@ export function QuizReadingView({
             <span className="xs:hidden sm:hidden">Trước</span>
           </Button>
 
-          <div className="flex items-center justify-center gap-1.5 shrink-0">
+          <div data-tour="quiz-redo" className="flex items-center justify-center gap-1.5 shrink-0">
             {revealResult && stats.wrong > 0 ? (
               <Button
                 variant="danger"

@@ -51,14 +51,16 @@ export function LessonCardItem({
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Icon name="play" size={16} />}
-          onClick={() => onStart(lesson)}
-        >
-          Ôn tập
-        </Button>
+        <div data-tour="lesson-start">
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Icon name="play" size={16} />}
+            onClick={() => onStart(lesson)}
+          >
+            Ôn tập
+          </Button>
+        </div>
         <ActionMenu
           ariaLabel={`Thao tác bài ${lesson.title}`}
           items={[

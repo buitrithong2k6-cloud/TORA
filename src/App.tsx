@@ -10,11 +10,17 @@ import { LessonSummaryView } from './components/quiz/LessonSummaryView.tsx'
 import { PreStartSheet } from './components/quiz/PreStartSheet.tsx'
 import { QuizSessionContainer } from './components/quiz/QuizSessionContainer.tsx'
 import { SettingsDrawer } from './components/settings/SettingsDrawer.tsx'
-import { ErrorBanner } from './components/ui/index.ts'
+import { ErrorBanner, TourOverlay } from './components/ui/index.ts'
 import { useAuthSync } from './hooks/useAuthSync.ts'
 import { useToraStore } from './hooks/useToraStore.ts'
 import { registerToraServiceWorker } from './lib/pwa.ts'
 import { getSavedQuestionIdSet } from './lib/quizStats.ts'
+import {
+  getTourSteps,
+  isTourCompleted,
+  saveCompletedTour,
+  type TourId,
+} from './lib/tour.ts'
 import type { Attempt, Lesson } from './types/index.ts'
 
 export function App() {
@@ -30,6 +36,8 @@ export function App() {
   const [summaryAttemptId, setSummaryAttemptId] = useState<string | null>(null)
   const [notesLessonFilterId, setNotesLessonFilterId] = useState<string | null>(null)
   const [applyPwaUpdate, setApplyPwaUpdate] = useState<(() => void) | null>(null)
+  const [activeTourId, setActiveTourId] = useState<TourId | null>(null)
+  const [tourStepIndex, setTourStepIndex] = useState<number>(0)
 
   useEffect(() => {
     return registerToraServiceWorker({
@@ -38,6 +46,18 @@ export function App() {
       },
     })
   }, [])
+
+  // Tự động chạy hướng dẫn 1 lần khi vào Thư viện hoặc Kho Ghi chú lần đầu
+  useEffect(() => {
+    if (store.loading || activeAttemptId || summaryAttemptId || activeTourId) return
+    const targetTour: TourId = activeView === 'notes' ? 'notes' : 'library'
+    if (isTourCompleted(targetTour)) return
+    const timer = window.setTimeout(() => {
+      setTourStepIndex(0)
+      setActiveTourId(targetTour)
+    }, 450)
+    return () => window.clearTimeout(timer)
+  }, [store.loading, activeView, activeAttemptId, summaryAttemptId, activeTourId])
 
   const openImport = (folderId: string | null = null) => {
     setImportDefaultFolderId(folderId)
@@ -225,6 +245,10 @@ export function App() {
             setNotesLessonFilterId(null)
             setActiveView('notes')
           }}
+          onStartGuide={() => {
+            setTourStepIndex(0)
+            setActiveTourId(activeView === 'notes' ? 'notes' : 'library')
+          }}
           notesCount={store.snapshot.notes.length}
           settings={store.settings}
           geminiApiKey={store.geminiApiKey}
@@ -257,6 +281,28 @@ export function App() {
           onStartNewAttempt={startOrResumeAttempt}
         />
       </AppShell>
+
+      <TourOverlay
+        open={Boolean(activeTourId)}
+        steps={activeTourId ? getTourSteps(activeTourId) : []}
+        stepIndex={tourStepIndex}
+        hasLessons={store.snapshot.lessons.length > 0}
+        onStepChange={setTourStepIndex}
+        onRequestSettingsDrawer={(shouldOpen) => {
+          setSettingsOpen(shouldOpen)
+        }}
+        onSeedSample={() => {
+          store.seedSampleMedicalLesson()
+        }}
+        onClose={() => {
+          if (activeTourId) {
+            saveCompletedTour(activeTourId)
+          }
+          setActiveTourId(null)
+          setSettingsOpen(false)
+        }}
+      />
+
       {updateBanner}
     </>
   )

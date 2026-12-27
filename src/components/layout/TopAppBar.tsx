@@ -23,6 +23,7 @@ export function TopAppBar({
       <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
         <button
           type="button"
+          data-tour="home-logo"
           onClick={onGoHome}
           aria-label="Về trang chủ Thư viện"
           className="tora-tap tora-focus flex items-center gap-2.5 min-h-[44px] pr-2 rounded-[var(--tora-radius-control)] cursor-pointer"
@@ -36,28 +37,32 @@ export function TopAppBar({
         </button>
 
         <div className="flex items-center gap-1.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onToggleTheme}
-            aria-label={
-              isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
-            }
-            title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
-          >
-            <Icon name={isDark ? 'sun' : 'moon'} size={20} />
-          </Button>
+          <div data-tour="theme-toggle">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggleTheme}
+              aria-label={
+                isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
+              }
+              title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
+            >
+              <Icon name={isDark ? 'sun' : 'moon'} size={20} />
+            </Button>
+          </div>
 
-          <Button
-            variant={settingsOpen ? 'secondary' : 'ghost'}
-            size="icon"
-            onClick={onOpenSettings}
-            aria-label="Mở cài đặt"
-            aria-expanded={settingsOpen}
-            title="Cài đặt"
-          >
-            <Icon name="settings" size={20} />
-          </Button>
+          <div data-tour="settings-btn">
+            <Button
+              variant={settingsOpen ? 'secondary' : 'ghost'}
+              size="icon"
+              onClick={onOpenSettings}
+              aria-label="Mở cài đặt"
+              aria-expanded={settingsOpen}
+              title="Cài đặt"
+            >
+              <Icon name="settings" size={20} />
+            </Button>
+          </div>
         </div>
       </div>
     </header>

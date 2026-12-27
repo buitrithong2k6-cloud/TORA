@@ -8,6 +8,7 @@ export interface SettingsDrawerProps {
   open: boolean
   onClose: () => void
   onOpenNotes: () => void
+  onStartGuide: () => void
   notesCount: number
   settings: UserSettings
   geminiApiKey: string
@@ -44,6 +45,7 @@ export function SettingsDrawer({
   open,
   onClose,
   onOpenNotes,
+  onStartGuide,
   notesCount,
   settings,
   geminiApiKey,
@@ -215,6 +217,7 @@ export function SettingsDrawer({
           {/* 1. Ghi chú */}
           <button
             type="button"
+            data-tour="drawer-notes"
             onClick={() => {
               onClose()
               onOpenNotes()
@@ -236,7 +239,7 @@ export function SettingsDrawer({
           </button>
 
           {/* 2. Giao diện */}
-          <div>
+          <div data-tour="drawer-appearance">
             {renderAccordionHeader(
               'appearance',
               'palette',
@@ -308,7 +311,7 @@ export function SettingsDrawer({
           </div>
 
           {/* 3. Đồng bộ Google */}
-          <div>
+          <div data-tour="drawer-sync">
             {renderAccordionHeader(
               'sync',
               'cloud',
@@ -390,7 +393,7 @@ export function SettingsDrawer({
           </div>
 
           {/* 4. Gemini API Key */}
-          <div>
+          <div data-tour="drawer-apikey">
             {renderAccordionHeader(
               'apikey',
               'sparkle',
@@ -440,7 +443,7 @@ export function SettingsDrawer({
           </div>
 
           {/* 5. Ngưỡng chấm điểm */}
-          <div>
+          <div data-tour="drawer-thresholds">
             {renderAccordionHeader(
               'thresholds',
               'check-circle',
@@ -487,7 +490,7 @@ export function SettingsDrawer({
           </div>
 
           {/* 6. Sao lưu JSON */}
-          <div>
+          <div data-tour="drawer-backup">
             {renderAccordionHeader('backup', 'download', 'Sao lưu JSON')}
             {expanded === 'backup' ? (
               <div className="px-4 pb-4 pt-1 space-y-2.5 bg-[var(--tora-bg-surface-muted)]/45">
@@ -523,6 +526,25 @@ export function SettingsDrawer({
               </div>
             ) : null}
           </div>
+
+          {/* 7. Hướng dẫn */}
+          <button
+            type="button"
+            data-tour="drawer-guide"
+            onClick={() => {
+              onClose()
+              onStartGuide()
+            }}
+            className="tora-tap tora-focus w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left hover:bg-[var(--tora-bg-surface-muted)] cursor-pointer"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <Icon name="help" size={18} className="text-[var(--tora-accent-fg)]" />
+              <span className="text-[15px] font-semibold text-[var(--tora-text-primary)]">
+                Hướng dẫn
+              </span>
+            </span>
+            <Icon name="chevron-right" size={16} className="text-[var(--tora-text-muted)]" />
+          </button>
         </div>
       </aside>
     </div>
